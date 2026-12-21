@@ -29,6 +29,10 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// SystemUpdateDisabledMsg is returned by POST /v1/sys/update.
+const SystemUpdateDisabledMsg = "In-app update is disabled in this build. Update from a shell with: " +
+	"curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh | sudo bash"
+
 // @Summary check version
 // @Produce  application/json
 // @Accept application/json
@@ -63,11 +67,9 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/update [post]
 func SystemUpdate(ctx echo.Context) error {
-	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
-	if need {
-		service.MyService.System().UpdateSystemVersion(version.Version)
-	}
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	// The upstream updater (get.casaos.io / IceWhaleTech/get) would replace this build with old upstream
+	// versions, so it is disabled and nothing is executed.
+	return ctx.JSON(http.StatusNotImplemented, model.Result{Success: http.StatusNotImplemented, Message: SystemUpdateDisabledMsg})
 }
 
 // @Summary  get logs
