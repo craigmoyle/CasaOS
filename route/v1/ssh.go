@@ -53,7 +53,10 @@ func WsSsh(ctx echo.Context) error {
 	userName := ctx.QueryParam("username")
 	password := ctx.QueryParam("password")
 	port := ctx.QueryParam("port")
-	wsConn, _ := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
+	wsConn, err := upgrader.Upgrade(ctx.Response().Writer, ctx.Request(), nil)
+	if err != nil {
+		return nil // the upgrader has already written the HTTP error; wsConn is nil
+	}
 	logBuff := new(bytes.Buffer)
 
 	quitChan := make(chan bool, 3)
