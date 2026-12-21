@@ -1,0 +1,78 @@
+{
+  "name": "craigmoyle CasaOS release set",
+  "arch": "amd64",
+  "baseUrl": "https://github.com/craigmoyle",
+  "urlTemplate": "{baseUrl}/{repo}/releases/download/{tag}/{asset}",
+  "checksum": "each asset has a sibling {asset}.sha256 in the same release; update.sh verifies against it (no hashes are pinned here)",
+  "components": [
+    {
+      "key": "gateway",
+      "repo": "CasaOS-Gateway",
+      "tag": "v0.4.18",
+      "asset": "linux-amd64-casaos-gateway-v0.4.18.tar.gz",
+      "service": "casaos-gateway.service"
+    },
+    {
+      "key": "message-bus",
+      "repo": "CasaOS-MessageBus",
+      "tag": "v0.4.18",
+      "asset": "linux-amd64-casaos-message-bus-v0.4.18.tar.gz",
+      "service": "casaos-message-bus.service"
+    },
+    {
+      "key": "user-service",
+      "repo": "CasaOS-UserService",
+      "tag": "v0.4.18",
+      "asset": "linux-amd64-casaos-user-service-v0.4.18.tar.gz",
+      "service": "casaos-user-service.service"
+    },
+    {
+      "key": "local-storage",
+      "repo": "CasaOS-LocalStorage",
+      "tag": "v0.4.18",
+      "asset": "linux-amd64-casaos-local-storage-v0.4.18.tar.gz",
+      "service": "casaos-local-storage.service"
+    },
+    {
+      "key": "app-management",
+      "repo": "CasaOS-AppManagement",
+      "tag": "v1.3.3",
+      "asset": "linux-amd64-casaos-app-management-v1.3.3.tar.gz",
+      "service": "casaos-app-management.service"
+    },
+    {
+      "key": "casaos",
+      "repo": "CasaOS",
+      "tag": "v0.4.18",
+      "asset": "linux-amd64-casaos-v0.4.18.tar.gz",
+      "service": "casaos.service"
+    },
+    {
+      "key": "cli",
+      "repo": "CasaOS-CLI",
+      "tag": "v0.4.19",
+      "asset": "linux-amd64-casaos-cli-v0.4.19.tar.gz"
+    },
+    {
+      "key": "ui",
+      "repo": "CasaOS-UI",
+      "tag": "v0.4.26",
+      "asset": "linux-all-casaos-v0.4.26.tar.gz"
+    },
+    {
+      "key": "appstore",
+      "repo": "CasaOS-AppStore",
+      "tag": "v0.4.5",
+      "asset": "linux-all-appstore-v0.4.5.tar.gz"
+    }
+  ],
+  "serviceStartOrder": [
+    "casaos-gateway.service",
+    "casaos-message-bus.service",
+    "casaos-user-service.service",
+    "casaos-local-storage.service",
+    "casaos-app-management.service",
+    "rclone.service",
+    "casaos.service"
+  ]
+}
