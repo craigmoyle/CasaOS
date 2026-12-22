@@ -20,6 +20,8 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
   (e.g. with a trailing slash) deleted the file. Now a move is a rename (instant on one filesystem), falls back to
   copy + verify + delete only across filesystems, never removes the source unless the destination is complete, refuses the
   unsafe targets, and reports the error (details: [release/NOTES.md](release/NOTES.md#file-move-and-copy-data-loss-unreleased)).
+- Files app: after a paste that copied nothing (Skip on an existing name, or a failed one) every later paste was silently ignored
+  until casaos restarted, because the progress loop overwrote the operation's "finished" state.
 
 ## [0.4.22] - 2026-12-22
 

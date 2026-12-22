@@ -112,8 +112,26 @@ func FileOperate(k string) {
 		}
 		temp.Item[i].Finished = true
 	}
-	temp.Finished = true
-	FileQueue.Store(k, temp)
+	// Fresh read-modify-write: the progress loop may have stored its own copy meanwhile (see updateFileQueue).
+	updateFileQueue(k, func(o *model.FileOperate) {
+		o.Finished = true
+		o.Error = temp.Error
+	})
+}
+
+var fileQueueMu sync.Mutex
+
+// updateFileQueue changes the operation k in place under a lock, on its current value, and does nothing when it was
+// removed (cancelled) meanwhile. FileOperate and CheckFileStatus both write the queue entry; storing a copy read earlier
+// lost the other one's update (Finished, Error), which left skipped/failed operations in the queue forever.
+func updateFileQueue(k string, change func(*model.FileOperate)) {
+	fileQueueMu.Lock()
+	defer fileQueueMu.Unlock()
+	if v, ok := FileQueue.Load(k); ok {
+		o := v.(model.FileOperate)
+		change(&o)
+		FileQueue.Store(k, o)
+	}
 }
 
 func ExecOpFile() {
@@ -157,8 +175,7 @@ func CheckFileStatus() {
 					total += temp.Item[i].ProcessedSize
 				}
 			}
-			temp.ProcessedSize = total
-			FileQueue.Store(v, temp)
+			updateFileQueue(v, func(o *model.FileOperate) { o.ProcessedSize = total })
 		}
 		time.Sleep(time.Second * 3)
 	}
