@@ -11,7 +11,22 @@ Upstream base versions (what the maintainer was running, and what everything her
 v0.4.9-alpha4 (reports 0.4.8), MessageBus v0.4.4-3-alpha2 (0.4.4), UserService v0.4.8, LocalStorage v0.4.4,
 AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore v0.4.5.
 
-## [Unreleased]
+## [0.4.23] - 2026-12-22
+
+Release set: core v0.4.23, AppManagement v1.3.6, LocalStorage v0.4.19, UI v0.4.29. Unchanged: Gateway v0.4.18, MessageBus v0.4.18,
+UserService v0.4.18, CLI v0.4.19, AppStore v0.4.5.
+
+### Security
+
+- Secrets are no longer written to the logs. The request log used Echo's `${uri}`, so every WebSocket request put its `?token=`
+  (the login token) in the journal, and the web terminal put the SSH `password` there too. The core and AppManagement (v1.3.6, the
+  container terminal) now log the path only and redact anything secret-looking that is left (details: [release/NOTES.md](release/NOTES.md#request-log-secrets-and-the-web-terminal-retry-loop-v0423). **Not changed:** UserService and
+  LocalStorage still log a `?token=` URL when a request carries one, and the terminal's SSH password is still sent in the URL of
+  its WebSocket (it just is not logged any more).
+- LocalStorage v0.4.19: disk format, mount and unmount no longer build shell commands from request data. Anyone with an account
+  token could run commands as root through those routes (for example a mount point like `/tmp/a;touch /tmp/x`). Device paths and
+  mount points are now validated and the programs are started without a shell; formatting the system disk is refused, and a failed
+  format no longer carries on to mount. Details: [LocalStorage notes](https://github.com/craigmoyle/MyCasa-LocalStorage/blob/main/release/NOTES.md).
 
 ### Fixed
 
@@ -19,14 +34,23 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
   missing or disk full), a folder moved into its own subfolder was wiped, and a `to` that named the source's own folder
   (e.g. with a trailing slash) deleted the file. Now a move is a rename (instant on one filesystem), falls back to
   copy + verify + delete only across filesystems, never removes the source unless the destination is complete, refuses the
-  unsafe targets, and reports the error (details: [release/NOTES.md](release/NOTES.md#file-move-and-copy-data-loss-unreleased)).
+  unsafe targets, and reports the error (details: [release/NOTES.md](release/NOTES.md#file-move-and-copy-data-loss-v0423)).
 - Files app: after a paste that copied nothing (Skip on an existing name, or a failed one) every later paste was silently ignored
   until casaos restarted, because the progress loop overwrote the operation's "finished" state.
-- The request log no longer contains secrets. The access log line used Echo's `${uri}`, so every WebSocket request wrote its
-  `?token=` (login token) and the web terminal wrote the SSH `password` into the journal. It now logs the path only, and
-  redacts anything secret-looking that is left (details: [release/NOTES.md](release/NOTES.md#request-log-secrets-and-the-web-terminal-retry-loop-unreleased)).
 - Web terminal: a failed SSH login was retried in a tight loop that never ended (not even when the browser went away), using a full CPU
   core and flooding the WebSocket. It now tries once, shows the error in the terminal and closes the socket.
+
+### Changed
+
+- UI v0.4.29: the dashboard no longer fetches the ZimaSpace news feed (the setting and the consent dialog are gone), and the
+  Custom Install form no longer fills the icon from `icon.casaos.io`: the app shows the bundled default icon until you paste one.
+  The browser no longer contacts IceWhale or ZimaSpace hosts on its own.
+- UI v0.4.29: dependency batch for the open security alerts (axios, tiptap, dompurify 3, lodash, js-yaml, qs, validator and others).
+
+### Added
+
+- UI v0.4.29: Files has an eye icon that shows hidden files (names that start with a dot). It is off by default and remembered
+  in the browser.
 
 ## [0.4.22] - 2026-12-22
 

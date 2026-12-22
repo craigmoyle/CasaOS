@@ -87,8 +87,9 @@ v_updated() { # label "key ver;key ver;..."
         k=${e%% *} v=${e#* }
         [[ -n $k ]] || continue
         eqv "$l: $k version" "$(get_version "$k" | sed 's/^v//')" "$v"
+        [[ $k == ui ]] && chk "$l: UI app bundle reports version v$v" grep -qF "\"npm_package_version\":\"v$v\"" /var/lib/casaos/www/$NEW_BUNDLE
     done
-    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.22
+    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.23
     eqv "$l: container StartedAt unchanged (uptime not reset)" "$(docker inspect -f '{{.State.StartedAt}}' updatetest-app)" "$(cut -d' ' -f2 $SNAP/pre-update/container)"
     common_data_checks "$l"
     chk "$l: new UI bundle is served" sh -c "curl -s 127.0.0.1/ | grep -q $NEW_BUNDLE"
@@ -99,6 +100,7 @@ v_updated() { # label "key ver;key ver;..."
     (cd /etc/casaos && for x in *.conf gateway.ini; do [ "$x" = app-management.conf ] || sha256sum "$x" | sed 's#  #  ./#'; done) >/tmp/cur.etc
     eqv "$l: /etc/casaos *.conf (except app-management.conf) and gateway.ini unchanged" "$(grep -Fxvc -f $SNAP/pre/etc /tmp/cur.etc || true)" 0
     v_features "$l"
+    v_fixes "$l"
     chk "$l: a complete backup exists" sh -c 'for d in /var/backups/casaos/2*; do [ "$(cat $d/PHASE)" = done ] && [ -s $d/files.tar.gz ] && exit 0; done; exit 1'
     chk "$l: log file written" test -s /var/log/casaos-update.log
     chk "$l: no interrupted-update marker" test ! -e /var/backups/casaos/.in-progress
@@ -128,12 +130,40 @@ v_features() {
     chk "$l: no panic in the casaos journal" sh -c '! journalctl -u casaos --no-pager -n 200 | grep -qiE "panic|nil pointer"'
 }
 
+# v0.4.23 set: no secrets in the request log, a rejected file move keeps its source, /v1/disks still works.
+v_fixes() {
+    local l=$1 T since out dst
+    T=$(cat $STATE/tok-now)
+    since=$(date '+%Y-%m-%d %H:%M:%S')
+    # the requests a browser makes with the token (and the terminal password) in the URL; none must reach the journal
+    curl -s -m 3 -o /dev/null "http://127.0.0.1/v2/message_bus/event/casaos?token=$T" -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='
+    curl -s -m 5 -o /dev/null "http://127.0.0.1/v1/file/ws?token=$T"
+    curl -s -m 8 -o /dev/null "http://127.0.0.1/v1/sys/wsssh?token=$T&username=root&password=canary-pw-9f3&port=22" -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='
+    curl -s -m 5 -o /dev/null "http://127.0.0.1/v1/container/nonexistent/terminal?token=$T" -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='
+    sleep 2
+    out=$(journalctl -u casaos --since "$since" --no-pager)
+    eqv "$l: casaos journal logged the requests (path only)" "$([[ $out == *'"path":"/v1/'* ]] && echo yes)" yes
+    eqv "$l: no 'token=' in journalctl -u casaos after websocket connects with ?token=" "$(echo "$out" | grep -c 'token=')" 0
+    eqv "$l: no terminal password in journalctl -u casaos" "$(echo "$out" | grep -c 'canary-pw-9f3')" 0
+    eqv "$l: no 'token=' in journalctl -u casaos-app-management (container terminal)" "$(journalctl -u casaos-app-management --since "$since" --no-pager | grep -c 'token=')" 0
+    # a move into a missing folder is refused and the source stays
+    dst=/DATA/movereject-missing-$$
+    echo move-reject-test >/DATA/movereject.txt
+    out=$(curl -s -m 10 -X POST http://127.0.0.1/v1/batch/task -H "Authorization: $T" -H 'Content-Type: application/json' -d "{\"type\":\"move\",\"to\":\"$dst\",\"style\":\"overwrite\",\"item\":[{\"from\":\"/DATA/movereject.txt\"}]}")
+    sleep 4
+    eqv "$l: move into a missing folder is rejected (success != 200)" "$(echo "$out" | python3 -c 'import json,sys;print(json.load(sys.stdin)["success"] != 200)' 2>/dev/null)" True
+    eqv "$l: the source of the rejected move is intact" "$(cat /DATA/movereject.txt 2>/dev/null)" move-reject-test
+    chk "$l: no folder was created at the destination" test ! -e $dst
+    rm -f /DATA/movereject.txt
+    eqv "$l: GET /v1/disks with token via gateway -> 200" "$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v1/disks -H "Authorization: $T")" 200
+}
+
 v_reboot() {
     local l=$1 u T
     for u in "${SERVICES[@]}"; do chk "$l: $u active" systemctl is-active --quiet "$u"; done
     eqv "$l: container id" "$(docker inspect -f '{{.Id}}' updatetest-app)" "$(cut -d' ' -f1 $SNAP/pre/container)"
     chk "$l: container running (Docker restart policy unless-stopped)" running
-    eqv "$l: casaos -v" "$(casaos -v)" v0.4.22
+    eqv "$l: casaos -v" "$(casaos -v)" v0.4.23
     eqv "$l: units started in dependency order" "$(journalctl -b -o short-monotonic -u casaos-gateway -u casaos-message-bus -u casaos-user-service -u casaos-local-storage -u casaos-app-management --no-pager | grep -E 'systemd\[1\]: Started' | sed -E 's/.*Started (casaos-[a-z-]+)\.service.*/\1/' | paste -sd' ' -)" 'casaos-gateway casaos-message-bus casaos-user-service casaos-local-storage casaos-app-management'
     T=$(login | tokof)
     chk "$l: login works" test -n "$T"

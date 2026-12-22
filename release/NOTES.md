@@ -89,7 +89,7 @@ v2 without Content-Type through the gateway -> 400 (the normal validator result)
 `go test -race ./model/... ./route/...` with Go 1.26.12 on linux/amd64 (golang:1): all pass. `go vet ./...` only reports the
 existing `service/notify.go` copylocks warnings (not touched).
 
-# Request-log secrets and the web terminal retry loop (unreleased)
+# Request-log secrets and the web terminal retry loop (v0.4.23)
 
 ## What was wrong (reproduced on a v0.4.22 replica with real requests)
 1. **Secrets in the journal.** `route/v1.go:32` and `route/v2.go:71` installed `echo_middleware.Logger()`, whose default format prints
@@ -140,7 +140,7 @@ replica's journal and `/var/log/casaos/*.log` held no `token=`/`password=` (nobo
 - I did not add a client-side reconnect/backoff: the UI has none for the terminal.
 - The login form's `error.response.data.data` in `TerminalCard.vue` still throws if the request fails without a response (not touched).
 
-# File move and copy data loss (unreleased)
+# File move and copy data loss (v0.4.23)
 
 Triage item A1 (upstream #2367, #2104, #2181 are the user reports; the move path below was never fixed upstream). The Files app
 "Cut" + "Paste" posts `POST /v1/batch/task` (`route/v1/file.go PostOperateFileOrDir`) with `type: move`, `to`, `style`
