@@ -382,7 +382,7 @@ PY
     # (b2) setup script fails after the files were copied
     section "inject (b2): a setup script fails after files were copied -> automatic rollback (incl. removal of new files)"
     printf '#!/bin/bash\necho "simulated setup failure"\nexit 1\n' >"$WORKDIR/bad-setup.sh"
-    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.19.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
+    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.20.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
     push_assets "$WORKDIR/bad-setup" bad-setup
     rc=$(run_update "CASAOS_LOCAL_ASSETS=/home/craig/bad-setup")
     sed 's/^/  | /' "$WORKDIR/last.out" | tail -14
