@@ -126,6 +126,14 @@ but `pkg/utils/file/file.go CopyDir`/`CopyFile` printed their errors and returne
 - Errors are surfaced: logged, stored on the item and the operation (`error` field), and sent in the existing
   `casaos:file:operate` message-bus event of the finished task as `status: "FAILED"` plus `error`. Pre-checks fail the POST itself.
 
+## Found while verifying on the replica: skipped/failed operations wedged the queue
+`CheckFileStatus` (the progress loop, every 3 s) read an operation, computed sizes and `Store`d its whole stale copy back, which
+overwrote the `Finished` flag (and now `Error`) that `FileOperate` had just set. An operation that copies nothing (style `skip`
+with an existing destination, or a failed one) never reaches `ProcessedSize >= TotalSize`, so it stayed in the queue for good and
+every later paste silently did nothing until casaos was restarted. Seen on v0.4.22 itself (a `skip` paste followed by an
+`overwrite` paste: the second never ran) and on the first fixed build. `updateFileQueue` (service/file.go) now does the update as a
+read-modify-write under a lock on the current value, and does not bring back an operation that was cancelled meanwhile.
+
 ## Limits / not changed
 - The UI ignores `error` and `FAILED` (it only drops the task from the "Current tasks" list and reloads): the user sees the toast
   for pre-check failures, otherwise only the log (`journalctl -u casaos`) and the event. A UI change would be needed for a toast.

@@ -83,3 +83,26 @@ func TestFileOperateMoveWorksAndSecondItemFailureDoesNotStopTheFirst(t *testing.
 		t.Fatalf("unexpected result %+v", got)
 	}
 }
+
+// CheckFileStatus used to Store its stale copy of the whole operation, wiping Finished/Error that FileOperate had just
+// set: a skipped or failed operation (nothing copied, so never "complete" by size) then stayed in the queue for good and
+// blocked every later one.
+func TestFileQueueProgressUpdateKeepsFinishedAndError(t *testing.T) {
+	d := t.TempDir()
+	put(t, d+"/src/a.txt", "A")
+	os.MkdirAll(d+"/dst", 0o755)
+	op := model.FileOperate{Type: "move", To: d + "/nope", Style: "skip", TotalSize: 1, Item: []model.FileItem{{From: d + "/src/a.txt", Size: 1}}}
+	got := runOperate(t, op) // fails: destination missing; Finished and Error are set
+
+	updateFileQueue("k", func(o *model.FileOperate) { o.ProcessedSize = 0 }) // what the progress loop does
+	v, _ := FileQueue.Load("k")
+	if o := v.(model.FileOperate); !o.Finished || o.Error != got.Error || o.Error == "" {
+		t.Fatalf("progress update wiped the result: %+v", o)
+	}
+
+	FileQueue.Delete("k") // cancelled by the user meanwhile: must not come back
+	updateFileQueue("k", func(o *model.FileOperate) { o.ProcessedSize = 5 })
+	if _, ok := FileQueue.Load("k"); ok {
+		t.Fatal("a cancelled operation was put back in the queue")
+	}
+}
