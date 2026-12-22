@@ -25,7 +25,7 @@ readonly COMPONENTS=(
     "user-service|MyCasa-UserService|v0.4.18|linux-amd64-casaos-user-service-v0.4.18.tar.gz"
     "local-storage|MyCasa-LocalStorage|v0.4.18|linux-amd64-casaos-local-storage-v0.4.18.tar.gz"
     "app-management|MyCasa-AppManagement|v1.3.5|linux-amd64-casaos-app-management-v1.3.5.tar.gz"
-    "casaos|MyCasa|v0.4.21|linux-amd64-casaos-v0.4.21.tar.gz"
+    "casaos|MyCasa|v0.4.22|linux-amd64-casaos-v0.4.22.tar.gz"
     "cli|MyCasa-CLI|v0.4.19|linux-amd64-casaos-cli-v0.4.19.tar.gz"
     "ui|MyCasa-UI|v0.4.28|linux-all-casaos-v0.4.28.tar.gz"
     "appstore|MyCasa-AppStore|v0.4.5|linux-all-appstore-v0.4.5.tar.gz"

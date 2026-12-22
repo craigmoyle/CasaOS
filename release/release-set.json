@@ -43,8 +43,8 @@
     {
       "key": "casaos",
       "repo": "MyCasa",
-      "tag": "v0.4.21",
-      "asset": "linux-amd64-casaos-v0.4.21.tar.gz",
+      "tag": "v0.4.22",
+      "asset": "linux-amd64-casaos-v0.4.22.tar.gz",
       "service": "casaos.service"
     },
     {
