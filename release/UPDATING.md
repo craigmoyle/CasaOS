@@ -12,7 +12,7 @@ If CasaOS is not installed yet, install the official one first, then run this sc
 Download the script, look at it, run it (it asks before it changes anything):
 
 ```bash
-curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh
+curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/CasaOS/main/update.sh
 sudo bash update.sh --check     # installed vs target versions; changes nothing
 sudo bash update.sh             # the update
 ```

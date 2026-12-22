@@ -1,6 +1,6 @@
 # Crash / memory-safety fixes (v0.4.19)
 
-Fixed on `release/craig`, released as v0.4.19 (`release/VERSION`; v0.4.18 was the dependency-uplift release).
+Fixed on `main`, released as v0.4.19 (`release/VERSION`; v0.4.18 was the dependency-uplift release).
 
 ## 1. Upstream #2581: unsafe cast of net stats (`found pointer to free object`)
 `item := *(*model.IOCountersStat)(unsafe.Pointer(&n))` (route/periodical.go, route/v1/system.go x2) cast gopsutil v3
