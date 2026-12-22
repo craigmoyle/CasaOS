@@ -49,9 +49,18 @@ jobs:
       - name: Test
         run: go test -race -skip TestPorts ./...
 
-      # Offline shell tests of update.sh: no root/systemd/docker needed (shellcheck and python3 are on the runner).
+      # Offline shell tests of update.sh: no root/systemd needed. lint.sh prefers a local `shellcheck`; the runner's
+      # (apt, older) one reports SC2015 infos that the shellcheck 0.12 the script is clean with does not, so a pinned
+      # 0.12.0 wrapper (docker) is put first on PATH.
       - name: Shell lint
-        run: release/test/lint.sh
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/shellcheck" <<'SH'
+          #!/bin/sh
+          exec docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.12.0 "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/bin/shellcheck"
+          PATH="$RUNNER_TEMP/bin:$PATH" release/test/lint.sh
       - name: Shell unit tests
         run: release/test/unit.sh
 
