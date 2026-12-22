@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unsafe"
 
 	http2 "github.com/IceWhaleTech/CasaOS-Common/utils/http"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/port"
@@ -28,6 +27,10 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/tidwall/gjson"
 )
+
+// SystemUpdateDisabledMsg is returned by POST /v1/sys/update.
+const SystemUpdateDisabledMsg = "In-app update is disabled in this build. Update from a shell with: " +
+	"curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh | sudo bash"
 
 // @Summary check version
 // @Produce  application/json
@@ -63,11 +66,9 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/update [post]
 func SystemUpdate(ctx echo.Context) error {
-	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
-	if need {
-		service.MyService.System().UpdateSystemVersion(version.Version)
-	}
-	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
+	// The upstream updater (get.casaos.io / IceWhaleTech/get) would replace this build with old upstream
+	// versions, so it is disabled and nothing is executed.
+	return ctx.JSON(http.StatusNotImplemented, model.Result{Success: http.StatusNotImplemented, Message: SystemUpdateDisabledMsg})
 }
 
 // @Summary  get logs
@@ -228,7 +229,7 @@ func GetSystemUtilization(ctx echo.Context) error {
 	for _, n := range netList {
 		for _, netCardName := range nets {
 			if n.Name == netCardName {
-				item := *(*model.IOCountersStat)(unsafe.Pointer(&n))
+				item := model.IOCountersFromGopsutil(n)
 				item.State = strings.TrimSpace(service.MyService.System().GetNetState(n.Name))
 				item.Time = time.Now().Unix()
 				newNet = append(newNet, item)
@@ -299,7 +300,7 @@ func GetSystemNetInfo(ctx echo.Context) error {
 	for _, n := range netList {
 		for _, netCardName := range service.MyService.System().GetNet(true) {
 			if n.Name == netCardName {
-				item := *(*model.IOCountersStat)(unsafe.Pointer(&n))
+				item := model.IOCountersFromGopsutil(n)
 				item.State = strings.TrimSpace(service.MyService.System().GetNetState(n.Name))
 				item.Time = time.Now().Unix()
 				newNet = append(newNet, item)

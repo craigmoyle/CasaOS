@@ -1,0 +1,60 @@
+name: Release (craigmoyle fork)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository_owner == 'craigmoyle'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.12"
+
+      - name: Check tag matches release/VERSION
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "$(cat release/VERSION)"
+
+      - name: Generate API code
+        run: go generate ./main.go
+
+      # TestPorts depends on listening sockets of the host and fails on a bare runner/container (also at upstream v0.4.15)
+      - name: Test
+        run: go test -skip TestPorts ./...
+
+      # Cloud-drive OAuth credentials are optional repository secrets; when unset the Google Drive /
+      # OneDrive / Dropbox drivers are built without credentials (see release/build.sh).
+      - name: Build tarball
+        env:
+          GoogleID: ${{ secrets.GoogleID }}
+          GoogleSecret: ${{ secrets.GoogleSecret }}
+          OneDriveID: ${{ secrets.OneDriveID }}
+          OneDriveSecret: ${{ secrets.OneDriveSecret }}
+          DropboxKey: ${{ secrets.DropboxKey }}
+          DropboxSecret: ${{ secrets.DropboxSecret }}
+        run: release/build.sh
+
+      - name: Upload to GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Security rebuild of CasaOS"
+          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.sha256 --clobber
+
+      - name: Keep tarball as workflow artifact (manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: casaos
+          path: dist/*

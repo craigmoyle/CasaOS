@@ -1,13 +1,8 @@
 package service
 
 import (
-	json2 "encoding/json"
-	"time"
-
+	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
-	"github.com/IceWhaleTech/CasaOS/pkg/config"
-	"github.com/IceWhaleTech/CasaOS/pkg/utils/httper"
-	"github.com/tidwall/gjson"
 )
 
 type CasaService interface {
@@ -16,32 +11,10 @@ type CasaService interface {
 
 type casaService struct{}
 
-/**
- * @description: get remote version
- * @return {model.Version}
- */
+// GetCasaosVersion reports the running version as the "latest" one. This fork has no upstream
+// release server (api.casaos.io is gone), so the check makes no outbound request and never offers an update.
 func (o *casaService) GetCasaosVersion() model.Version {
-	keyName := "casa_version"
-	var dataStr string
-	var version model.Version
-	if result, ok := Cache.Get(keyName); ok {
-		dataStr, ok = result.(string)
-		if ok {
-			data := gjson.Get(dataStr, "data")
-			json2.Unmarshal([]byte(data.String()), &version)
-			return version
-		}
-	}
-
-	v := httper.OasisGet(config.ServerInfo.ServerApi + "/v1/sys/version")
-	data := gjson.Get(v, "data")
-	json2.Unmarshal([]byte(data.String()), &version)
-
-	if len(version.Version) > 0 {
-		Cache.Set(keyName, v, time.Minute*20)
-	}
-
-	return version
+	return model.Version{Version: common.VERSION}
 }
 
 func NewCasaService() CasaService {

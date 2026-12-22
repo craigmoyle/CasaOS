@@ -1,5 +1,7 @@
 package model
 
+import "github.com/shirou/gopsutil/v3/net"
+
 type IOCountersStat struct {
 	Name        string `json:"name"`        // interface name
 	BytesSent   uint64 `json:"bytesSent"`   // number of bytes sent
@@ -14,4 +16,22 @@ type IOCountersStat struct {
 	Fifoout     uint64 `json:"fifoout"`     // total number of FIFO buffers errors while sending
 	State       string `json:"state"`
 	Time        int64  `json:"time"`
+}
+
+// IOCountersFromGopsutil copies field by field. Do not cast with unsafe.Pointer: the gopsutil
+// struct is smaller (no State/Time), so the cast reads past the source (CasaOS #2581).
+func IOCountersFromGopsutil(n net.IOCountersStat) IOCountersStat {
+	return IOCountersStat{
+		Name:        n.Name,
+		BytesSent:   n.BytesSent,
+		BytesRecv:   n.BytesRecv,
+		PacketsSent: n.PacketsSent,
+		PacketsRecv: n.PacketsRecv,
+		Errin:       n.Errin,
+		Errout:      n.Errout,
+		Dropin:      n.Dropin,
+		Dropout:     n.Dropout,
+		Fifoin:      n.Fifoin,
+		Fifoout:     n.Fifoout,
+	}
 }

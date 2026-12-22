@@ -1,12 +1,7 @@
 #!/bin/bash
-###
- # @Author:  LinkLeong link@icewhale.com
- # @Date: 2022-06-30 10:08:33
- # @LastEditors: LinkLeong
- # @LastEditTime: 2022-09-01 22:33:06
- # @FilePath: /CasaOS/build/sysroot/usr/share/casaos/shell/update.sh
- # @Description:
-### 
-
-
-curl -fsSL https://raw.githubusercontent.com/IceWhaleTech/get/main/update.sh | bash
+# The upstream updater (IceWhaleTech/get) is disabled: it installs old upstream versions
+# and would replace this fork's build. Update with the fork's script instead:
+#   curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh | sudo bash
+echo "CasaOS in-app update is disabled in this build." >&2
+echo "To update, run: curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh | sudo bash" >&2
+exit 1

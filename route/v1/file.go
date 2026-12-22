@@ -72,8 +72,6 @@ var (
 			return true
 		},
 	}
-	conn *websocket.Conn
-	err  error
 )
 
 // @Summary 读取文件
@@ -871,10 +869,13 @@ func ConnectWebSocket(ctx echo.Context) error {
 	key := uuid.NewString()
 	// peerModel := service.MyService.Peer().GetPeerByUserAgent(ctx.Request().UserAgent())
 	peerModel := model2.PeerDriveDBModel{}
-	name := service.GetName(request)
-	if conn, err = upgraderFile.Upgrade(writer, request, writer.Header()); err != nil {
+	conn, err := upgraderFile.Upgrade(writer, request, writer.Header())
+	if err != nil {
+		// the upgrader has already written the HTTP error; continuing would use a nil conn (#2606)
 		log.Println(err)
+		return nil
 	}
+	name := service.GetName(request)
 	client := &Client{handler: &handler, conn: conn, send: make(chan []byte, 256), ID: service.GetPeerId(request, key), IP: service.GetIP(request), Name: name, RtcSupported: true, TimerId: 0, LastBeat: time.Now()}
 	if peerId != "" || len(peerModel.ID) > 0 {
 		if len(peerModel.ID) == 0 {
