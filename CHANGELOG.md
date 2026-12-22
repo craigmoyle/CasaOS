@@ -11,6 +11,21 @@ Upstream base versions (what the maintainer was running, and what everything her
 v0.4.9-alpha4 (reports 0.4.8), MessageBus v0.4.4-3-alpha2 (0.4.4), UserService v0.4.8, LocalStorage v0.4.4,
 AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore v0.4.5.
 
+## [0.4.24] - 2026-12-22
+
+Release set: core v0.4.24, UI v0.4.30. Unchanged: Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18,
+LocalStorage v0.4.19, AppManagement v1.3.6, CLI v0.4.19, AppStore v0.4.5. The core has no code change; its version marks the new set.
+
+### Fixed
+
+- UI v0.4.30: the update dialog no longer spins forever after a successful update from the web UI. It says that the system is
+  restarting, then opens the sign-in page. A rolled back update is reported as not completed.
+- UI v0.4.30: after one refused token refresh, the next expired token no longer makes every request hang until a reload.
+
+**This update itself still runs the old dialog** if you start it from the web UI (the open page is the old one), so it can end on a
+spinner even though it succeeded. Update from the command line with `update.sh` this once, or wait about 5 minutes, hard-refresh
+and sign in. The fix applies to later updates.
+
 ## [0.4.23] - 2026-12-22
 
 Release set: core v0.4.23, AppManagement v1.3.6, LocalStorage v0.4.19, UI v0.4.29. Unchanged: Gateway v0.4.18, MessageBus v0.4.18,

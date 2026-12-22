@@ -55,12 +55,16 @@ How it works:
 3. Otherwise it starts the transient systemd unit `mycasa-update` (a separate cgroup, so the update can stop and restart
    `casaos.service`). The unit downloads `https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh` and runs
    `bash update.sh --yes`, appending everything it prints to `/var/log/casaos/upgrade.log` (reset at the start of each update).
-4. The UI shows that log. When `update.sh` has finished and the services are up, the last line is `CasaOS upgrade successfully` and
-   the UI signs you out (the user-service signing key is regenerated: log in again, then hard-refresh the browser).
+4. The UI shows that log. While the services restart (about 2-3 minutes) it says so; the log cannot be read then. When they are
+   back, the UI reloads into the sign-in page (the user-service signing key is regenerated, so old sessions are invalid). The last
+   line of the log is `CasaOS upgrade successfully`.
 
-If it fails, `update.sh` restores the backup by itself (same as on the command line). The log then ends with
-`CasaOS upgrade failed` and the UI shows an error. Details are in the same log and in `/var/log/casaos-update.log`; an
-interrupted update is handled as described under [Roll back](#roll-back).
+If it fails, `update.sh` restores the backup by itself (same as on the command line) and the log ends with `CasaOS upgrade failed`.
+The UI shows an error; if the services had already restarted, it says after you sign in that the update did not complete. Details
+are in the same log and in `/var/log/casaos-update.log`; an interrupted update is handled as described under [Roll back](#roll-back).
+
+This behaviour needs UI v0.4.30 (MyCasa v0.4.24) in the page that starts the update. Older UIs keep a spinner after a successful
+update: wait a few minutes, hard-refresh and sign in, or update from the command line.
 
 ```bash
 systemctl status mycasa-update        # only exists while an update runs
