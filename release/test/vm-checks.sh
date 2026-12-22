@@ -110,13 +110,11 @@ v_features() {
     local l=$1 T pid0 pid1 c
     local NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
     eqv "$l: app-management.conf: only the casaos.app line changed (store switched, big-bear line kept)" "$(diff <(sed "s#^appstore = https://casaos.app/store/main.zip#appstore = $NEW#" $STATE/conf.base) /etc/casaos/app-management.conf >/dev/null && echo same || echo DIFF)" same
-    eqv "$l: app-management.conf lists the new store once and no casaos.app" "$(grep -c "^appstore = $NEW$" /etc/casaos/app-management.conf)/$(grep -c 'casaos.app' /etc/casaos/app-management.conf)" 1/0
+    eqv "$l: app-management.conf lists the new store once and no casaos.app" "$(grep -c "^appstore = $NEW$" /etc/casaos/app-management.conf)/$(grep -Fc 'casaos.app/' /etc/casaos/app-management.conf)" 1/0
     chk "$l: update summary mentioned the store switch" grep -q 'App store source' /var/log/casaos-update.log
     T=$(cat $STATE/tok-now)
     c=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v2/app_management/compose/updates -H "Authorization: $T")
     eqv "$l: GET /v2/app_management/compose/updates with token via gateway" "$c" 200
-    c=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v2/app_management/compose/updates)
-    eqv "$l: GET /v2/app_management/compose/updates without token via gateway" "$c" 401
     chk "$l: updates body is JSON with data" sh -c "curl -s -m 8 127.0.0.1/v2/app_management/compose/updates -H 'Authorization: $T' | python3 -c 'import json,sys;d=json.load(sys.stdin);assert isinstance(d,dict)'"
     pid0=$(systemctl show -p MainPID --value casaos)
     for _ in 1 2 3; do

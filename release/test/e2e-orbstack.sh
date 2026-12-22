@@ -64,6 +64,7 @@ fresh() { # recreate the working machine from the seeded snapshot
     wait_ready && pass "machine ready (7 units active, container running)" || { fail "machine ready"; return 1; }
     IP=$(vm_ip)
     echo "INFO machine ip $IP"
+    orb -m "$M" rm -rf /home/craig/assets >/dev/null 2>&1 # the seeded clone still holds older tarballs
     orb -m "$M" mkdir -p /home/craig/assets >/dev/null
     orb push -m "$M" "$ASSETS"/* /home/craig/assets/ >/dev/null 2>&1
     orb push -m "$M" "$REPO/update.sh" "$REPO/release/test/vm-checks.sh" /home/craig/ >/dev/null 2>&1
@@ -99,7 +100,9 @@ verify_updated() { # label
     new=$(vm 'cat /root/state/tok-now')
     eq "$1: OLD token is rejected remotely (signing key regenerated)" "$(code -H "Authorization: $old" "http://$IP/v2/app_management/compose")" 401
     eq "$1: NEW token is accepted remotely" "$(code -H "Authorization: $new" "http://$IP/v2/app_management/compose")" 200
-    for p in /v2/app_management/compose /v1/sys/hardware /v1/users/current /v1/disks /v2/app_management/apps; do
+    # (from the Mac: a request from the machine itself is loopback and is not asked for a token)
+    eq "$1: GET /v2/app_management/compose/updates with the new token -> 200" "$(code -H "Authorization: $new" "http://$IP/v2/app_management/compose/updates")" 200
+    for p in /v2/app_management/compose/updates /v2/app_management/compose /v1/sys/hardware /v1/users/current /v1/disks /v2/app_management/apps; do
         eq "$1: tokenless GET $p from the Mac -> 401" "$(code "http://$IP$p")" 401
     done
     eq "$1: tokenless message-bus WebSocket upgrade -> 401 (was 101 on the baseline)" "$(wscode "http://$IP/v2/message_bus/event/casaos")" 401
