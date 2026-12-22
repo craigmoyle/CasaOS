@@ -20,15 +20,15 @@ export LC_ALL=C
 # key|repo|tag|asset
 # ---------------------------------------------------------------------------
 readonly COMPONENTS=(
-    "gateway|CasaOS-Gateway|v0.4.18|linux-amd64-casaos-gateway-v0.4.18.tar.gz"
-    "message-bus|CasaOS-MessageBus|v0.4.18|linux-amd64-casaos-message-bus-v0.4.18.tar.gz"
-    "user-service|CasaOS-UserService|v0.4.18|linux-amd64-casaos-user-service-v0.4.18.tar.gz"
-    "local-storage|CasaOS-LocalStorage|v0.4.18|linux-amd64-casaos-local-storage-v0.4.18.tar.gz"
-    "app-management|CasaOS-AppManagement|v1.3.4|linux-amd64-casaos-app-management-v1.3.4.tar.gz"
-    "casaos|CasaOS|v0.4.19|linux-amd64-casaos-v0.4.19.tar.gz"
-    "cli|CasaOS-CLI|v0.4.19|linux-amd64-casaos-cli-v0.4.19.tar.gz"
-    "ui|CasaOS-UI|v0.4.27|linux-all-casaos-v0.4.27.tar.gz"
-    "appstore|CasaOS-AppStore|v0.4.5|linux-all-appstore-v0.4.5.tar.gz"
+    "gateway|MyCasa-Gateway|v0.4.18|linux-amd64-casaos-gateway-v0.4.18.tar.gz"
+    "message-bus|MyCasa-MessageBus|v0.4.18|linux-amd64-casaos-message-bus-v0.4.18.tar.gz"
+    "user-service|MyCasa-UserService|v0.4.18|linux-amd64-casaos-user-service-v0.4.18.tar.gz"
+    "local-storage|MyCasa-LocalStorage|v0.4.18|linux-amd64-casaos-local-storage-v0.4.18.tar.gz"
+    "app-management|MyCasa-AppManagement|v1.3.4|linux-amd64-casaos-app-management-v1.3.4.tar.gz"
+    "casaos|MyCasa|v0.4.19|linux-amd64-casaos-v0.4.19.tar.gz"
+    "cli|MyCasa-CLI|v0.4.19|linux-amd64-casaos-cli-v0.4.19.tar.gz"
+    "ui|MyCasa-UI|v0.4.27|linux-all-casaos-v0.4.27.tar.gz"
+    "appstore|MyCasa-AppStore|v0.4.5|linux-all-appstore-v0.4.5.tar.gz"
 )
 
 # Same order as the official installer's CASA_SERVICES (start order); stop is the reverse.
@@ -51,10 +51,11 @@ readonly STATE_FILE=/var/lib/casaos/release-set.installed
 readonly LOCK_FILE=/run/casaos-update.lock
 readonly START_TIMEOUT=${CASAOS_START_TIMEOUT:-180}
 readonly HEALTH_TIMEOUT=${CASAOS_HEALTH_TIMEOUT:-120}
-# App store source (see CasaOS-AppStore release/STORE.md): upstream's default entry is replaced in app-management.conf.
+# App store source (see MyCasa-AppStore release/STORE.md): upstream's default entry (and the interim pre-rename Pages URL) is replaced in app-management.conf.
 readonly APPSTORE_CONF=/etc/casaos/app-management.conf
 readonly APPSTORE_OLD=https://casaos.app/store/main.zip
-readonly APPSTORE_NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
+readonly APPSTORE_INTERIM=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip # Pages URL before the repo was renamed (now 404)
+readonly APPSTORE_NEW=https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip
 # Directories restored wholesale on rollback.
 readonly DATA_DIRS=(etc/casaos var/lib/casaos usr/share/casaos)
 
@@ -126,19 +127,24 @@ gateway_port() {
     echo "${p:-80}"
 }
 
-# Matches an `appstore = <url>` line (key case-insensitive, like the ini parser the service uses).
-appstore_line_re() { printf '^[[:space:]]*appstore[[:space:]]*=[[:space:]]*%s[[:space:]]*$' "${1//./\\.}"; }
-appstore_needs_switch() { [[ -f $APPSTORE_CONF ]] && grep -Eiq "$(appstore_line_re "$APPSTORE_OLD")" "$APPSTORE_CONF"; }
+# Matches an `appstore = <url>` line for any of the given URLs (key case-insensitive, like the ini parser the service uses).
+appstore_line_re() {
+    local u r=""
+    for u in "$@"; do r+=${r:+|}${u//./\\.}; done
+    printf '^[[:space:]]*appstore[[:space:]]*=[[:space:]]*(%s)[[:space:]]*$' "$r"
+}
+appstore_legacy_re() { appstore_line_re "$APPSTORE_OLD" "$APPSTORE_INTERIM"; }
+appstore_needs_switch() { [[ -f $APPSTORE_CONF ]] && grep -Eiq "$(appstore_legacy_re)" "$APPSTORE_CONF"; }
 
-# Replace upstream's store entry with the fork's. Other appstore lines (user additions) stay; no duplicates; no-op
-# when the line is absent or the file does not exist. /etc/casaos is part of every backup, so rollback restores it.
+# Replace upstream's store entry (and the interim pre-rename URL) with the fork's. Other appstore lines (user additions) stay;
+# no duplicates; no-op when no such line exists or the file does not exist. /etc/casaos is part of every backup, so rollback restores it.
 switch_appstore() {
     appstore_needs_switch || return 0
-    if grep -Eiq "$(appstore_line_re "$APPSTORE_NEW")" "$APPSTORE_CONF"; then
-        sed -i -E "\\#$(appstore_line_re "$APPSTORE_OLD")#Id" "$APPSTORE_CONF"
-    else
-        sed -i -E "s#$(appstore_line_re "$APPSTORE_OLD")#appstore = $APPSTORE_NEW#I" "$APPSTORE_CONF"
-    fi
+    local re
+    re=$(appstore_legacy_re)
+    # First legacy line becomes the new URL (unless it is already listed), any further legacy lines are dropped.
+    grep -Eiq "$(appstore_line_re "$APPSTORE_NEW")" "$APPSTORE_CONF" || sed -i -E "0,\\#$re#I s#$re#appstore = $APPSTORE_NEW#I" "$APPSTORE_CONF"
+    sed -i -E "\\#$re#Id" "$APPSTORE_CONF"
     Show 0 "App store source in $APPSTORE_CONF switched to $APPSTORE_NEW (other entries kept)."
 }
 
@@ -505,9 +511,9 @@ cmd_check() {
     fi
     echo
     if appstore_needs_switch; then
-        Show 2 "App store: an update would replace $APPSTORE_OLD with $APPSTORE_NEW in $APPSTORE_CONF (other entries kept)."
+        Show 2 "App store: an update would replace $APPSTORE_OLD / $APPSTORE_INTERIM with $APPSTORE_NEW in $APPSTORE_CONF (other entries kept)."
     else
-        Show 2 "App store: $APPSTORE_CONF has no $APPSTORE_OLD entry (left as is)."
+        Show 2 "App store: $APPSTORE_CONF has no $APPSTORE_OLD / $APPSTORE_INTERIM entry (left as is)."
     fi
     if ((REFUSE_DOWNGRADE == 1)); then
         Show 3 "Would refuse: an installed component is newer than this release set."
@@ -691,7 +697,7 @@ cmd_update() {
     local c k
     for c in "${COMPONENTS[@]}"; do k=$(comp_field "$c" 0); echo "       $k: $(installed_version "$k" | sed 's/^$/(unknown)/')"; done
     echo
-    if appstore_needs_switch; then Show 3 "App store: $APPSTORE_CONF still lists $APPSTORE_OLD (not switched)."
+    if appstore_needs_switch; then Show 3 "App store: $APPSTORE_CONF still lists an old store URL (not switched)."
     elif grep -Eiq "$(appstore_line_re "$APPSTORE_NEW")" "$APPSTORE_CONF" 2>/dev/null; then Show 2 "App store source: $APPSTORE_NEW"; fi
     Show 3 "Everyone must log in again: the user-service signing key is regenerated on restart, so old sessions are invalid."
     Show 3 "Hard-refresh the browser (Ctrl+Shift+R) so it loads the new UI."

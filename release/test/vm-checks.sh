@@ -108,7 +108,7 @@ v_updated() { # label "key ver;key ver;..."
 # New in this set: store switch, image-update API, crash fixes. Needs /root/state/conf.base (the baseline app-management.conf).
 v_features() {
     local l=$1 T pid0 pid1 c
-    local NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
+    local NEW=https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip
     eqv "$l: app-management.conf: only the casaos.app line changed (store switched, big-bear line kept)" "$(diff <(sed "s#^appstore = https://casaos.app/store/main.zip#appstore = $NEW#" $STATE/conf.base) /etc/casaos/app-management.conf >/dev/null && echo same || echo DIFF)" same
     eqv "$l: app-management.conf lists the new store once and no casaos.app" "$(grep -c "^appstore = $NEW$" /etc/casaos/app-management.conf)/$(grep -Fc 'casaos.app/' /etc/casaos/app-management.conf)" 1/0
     chk "$l: update summary mentioned the store switch" grep -q 'App store source' /var/log/casaos-update.log

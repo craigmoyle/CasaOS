@@ -73,7 +73,8 @@ eq "state_get reads keys" "$out" $'v0.4.26\nv0.4.5'
 
 # --- app store switch (APPSTORE_CONF is readonly in update.sh: run a patched copy against a temp conf)
 sed "s#^readonly APPSTORE_CONF=.*#APPSTORE_CONF=$T/am.conf#; s#^Show() {#Show() { :; }; Show_() {#" update.sh >"$T/s.sh"
-NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
+NEW=https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip
+INTERIM=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
 sw() { CASAOS_UPDATE_SOURCE_ONLY=1 bash -c "source $T/s.sh; switch_appstore"; }
 printf '[server]\nappstore = https://casaos.app/store/main.zip\nappstore = https://example.org/mine.zip' >"$T/am.conf" # no trailing newline, like the installer's
 sw
@@ -84,6 +85,16 @@ printf '[server]\nAppStore=https://casaos.app/store/main.zip  \nappstore = %s\n'
 eq "store switch: no duplicate when the new URL is already listed (also odd spacing/case)" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"
 printf '[server]\nappstore = https://casaos.app/store/main.zip.evil\n#appstore = https://casaos.app/store/main.zip\n' >"$T/am.conf"; cp "$T/am.conf" "$T/before"; sw
 eq "store switch: leaves lookalike and commented lines alone" "$(cat "$T/am.conf")" "$(cat "$T/before")"
+printf '[server]\nappstore = %s\nappstore = https://example.org/mine.zip\n' "$INTERIM" >"$T/am.conf"; sw
+eq "store switch: migrates the interim CasaOS-AppStore Pages URL, keeps the user's entry" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"$'\nappstore = https://example.org/mine.zip'
+cp "$T/am.conf" "$T/before"; sw
+eq "store switch: interim migration is idempotent" "$(cat "$T/am.conf")" "$(cat "$T/before")"
+printf '[server]\nappstore = %s\nappstore = %s\n' "$INTERIM" "$NEW" >"$T/am.conf"; sw
+eq "store switch: interim line dropped when the new URL is already listed" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"
+printf '[server]\nappstore = https://casaos.app/store/main.zip\nappstore = %s\n' "$INTERIM" >"$T/am.conf"; sw
+eq "store switch: casaos.app + interim together give exactly one new line" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"
+printf '[server]\nAppStore=%s  \nappstore = %s.evil\n' "$INTERIM" "$INTERIM" >"$T/am.conf"; sw
+eq "store switch: interim with odd spacing/case migrates, lookalike stays" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"$'\nappstore = '"$INTERIM"'.evil'
 printf '[app]\nLogPath = /x\n' >"$T/am.conf"; cp "$T/am.conf" "$T/before"; sw
 eq "store switch: no appstore line -> file untouched" "$(cat "$T/am.conf")" "$(cat "$T/before")"
 rm -f "$T/am.conf"; ok "store switch: missing file is fine" sw

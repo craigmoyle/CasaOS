@@ -30,7 +30,7 @@ import (
 
 // SystemUpdateDisabledMsg is returned by POST /v1/sys/update.
 const SystemUpdateDisabledMsg = "In-app update is disabled in this build. Update from a shell with: " +
-	"curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/main/update.sh | sudo bash"
+	"curl -fsSL https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh | sudo bash"
 
 // @Summary check version
 // @Produce  application/json

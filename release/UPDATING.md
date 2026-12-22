@@ -12,7 +12,7 @@ If CasaOS is not installed yet, install the official one first, then run this sc
 Download the script, look at it, run it (it asks before it changes anything):
 
 ```bash
-curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/CasaOS/main/update.sh
+curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh
 sudo bash update.sh --check     # installed vs target versions; changes nothing
 sudo bash update.sh             # the update
 ```
@@ -85,10 +85,11 @@ What is replaced: the CasaOS binaries, systemd units, `/usr/share/casaos`, `/etc
 ## App store source
 
 Upstream's default store (`https://casaos.app/store/main.zip`, IceWhale's host) is replaced by this fork's copy,
-`https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip` (see the CasaOS-AppStore repo, `release/STORE.md`).
+`https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip` (see the MyCasa-AppStore repo, `release/STORE.md`).
 In `/etc/casaos/app-management.conf` the update:
 
-- replaces an `appstore = https://casaos.app/store/main.zip` line with `appstore = https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip`;
+- replaces an `appstore = https://casaos.app/store/main.zip` line with `appstore = https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip`;
+- likewise replaces the interim `https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip` (the Pages URL before the repo was renamed to MyCasa-AppStore; it now returns 404);
 - keeps every other `appstore =` line you (or the installer) have, e.g. the big-bear one: remove it yourself if you do not want it;
 - does nothing when there is no such line (you already changed it) or the file does not exist, and never adds a duplicate, so
   running the update again is harmless;
@@ -103,7 +104,7 @@ AppManagement v1.3.4 can check, without pulling anything, whether newer images e
 (`GET /v2/app_management/compose/updates`, shown in the UI). The conf **sample** that ships with it
 (`/etc/casaos/app-management.conf.sample`) is refreshed by the update, but an existing `app-management.conf` is never overwritten, so
 yours does not list the new keys. That is fine: **when a key is absent the compiled-in default applies** (covered by
-`pkg/config` tests in CasaOS-AppManagement): `UpdateCheckEnabled = true`, `UpdateCheckInterval = 12h` (first check about 2 minutes
+`pkg/config` tests in MyCasa-AppManagement): `UpdateCheckEnabled = true`, `UpdateCheckInterval = 12h` (first check about 2 minutes
 after start, minimum 1h), no webhook. To change them add the keys under `[app]` in `/etc/casaos/app-management.conf` (see the sample for
 the comments), e.g. `UpdateCheckEnabled = false` to switch the check off, then `sudo systemctl restart casaos-app-management`.
 The check only talks to the image registries your apps already use (anonymous HEAD/tag-list requests).

@@ -63,7 +63,7 @@ func TestSystemUpdateIsDisabledAndExecsNothing(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
 		t.Fatal(err)
 	}
-	if res.Success != http.StatusNotImplemented || !strings.Contains(res.Message, "craigmoyle/CasaOS/main/update.sh") {
+	if res.Success != http.StatusNotImplemented || !strings.Contains(res.Message, "craigmoyle/MyCasa/main/update.sh") {
 		t.Fatalf("unexpected body: %s", rec.Body.String())
 	}
 	if _, err := os.Stat(marker); err == nil {
