@@ -13,6 +13,32 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+## [0.4.22] - 2026-12-22
+
+Release set: core v0.4.22; every other component is unchanged (Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18,
+LocalStorage v0.4.18, AppManagement v1.3.5, CLI v0.4.19, UI v0.4.28, AppStore v0.4.5).
+
+### Added
+
+- Update from the web UI. The Update button in the UI (disabled in this fork until now) works again for this release set:
+  - `GET /v1/sys/version/check` reads `release/release-set.json` from `main` on GitHub and compares the core version with the
+    running one, so the red dot and the update dialog (with this changelog's section for the new version) appear when a newer
+    set is published. 10 s timeout, TLS, 256 KB cap, no redirects, cached for 1 h (a failure for 5 min); the version string is
+    validated strictly. When GitHub cannot be reached the endpoint still answers normally with `need_update = false` and a
+    `check_error` message.
+  - `POST /v1/sys/update` (admin only: 403 for other users, 401 without a token, 409 while an update runs, 200 "Already up to
+    date" when there is nothing newer) downloads `update.sh` from `main` and runs it as the transient systemd unit
+    `mycasa-update`, outside the `casaos` service so that the update can restart it. Progress and the final
+    `CasaOS upgrade successfully` / `CasaOS upgrade failed` line go to `/var/log/casaos/upgrade.log`, which the UI polls; it
+    signs you out when the update succeeded. Nothing from the request reaches the command line.
+  - Details and the security notes: [release/UPDATING.md](release/UPDATING.md), [release/NOTES.md](release/NOTES.md).
+
+### Changed
+
+- `POST /v1/sys/update` no longer answers 501 and `GetCasaosVersion` no longer reports the running version as the latest one.
+- The stub `/usr/share/casaos/shell/update.sh` ("update is disabled") is no longer shipped. An existing copy on your machine is
+  left alone and unused.
+
 ## [0.4.21] - 2026-12-22
 
 Release set: core v0.4.21, Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18, LocalStorage v0.4.18,

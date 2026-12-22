@@ -36,10 +36,12 @@ Each component is the upstream tag the maintainer was running, plus these change
   some components; see the notes of [UserService](https://github.com/craigmoyle/MyCasa-UserService/blob/main/release/NOTES.md)
   and [AppManagement](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md), which also lists what
   could not be raised.
-- **Offline version check.** The core makes no request to IceWhale servers to look for a new version. It reports the
-  installed version and `need_update = false`.
-- **In-app update disabled.** `POST /v1/sys/update` returns 501 with the `update.sh` command and runs nothing. The upstream
-  updater would install old upstream versions over this set.
+- **Version check against this repo.** The core makes no request to IceWhale servers. It reads `release/release-set.json` on
+  `main` of this repository (cached for an hour; offline it reports `need_update = false`), so the red dot and the Update
+  dialog in the UI appear when a newer release set is published.
+- **In-app update (admin only) runs `update.sh`.** The Update button starts `update.sh` on the machine (backup, automatic
+  rollback) and the UI follows its log. See [release/UPDATING.md](release/UPDATING.md#update-from-the-web-ui) and the
+  [security notes](release/NOTES.md#update-from-the-web-ui-security-notes).
 - **Image update awareness.** AppManagement checks the registries of your apps (anonymous, no pulls) and tells the UI when a
   newer image exists, both for the same tag (rebuilt image) and for a newer version tag. The UI shows a badge on the app
   card, a count with a "Check now" button, and a toast. An optional webhook (ntfy or JSON) is configured in
@@ -63,7 +65,7 @@ Versions are those in [release/release-set.json](release/release-set.json), whic
 
 | Repository | Version | What it does |
 |---|---|---|
-| [MyCasa](https://github.com/craigmoyle/MyCasa) | v0.4.21 | Core service: system info, file manager, shares; also `update.sh` and the release set |
+| [MyCasa](https://github.com/craigmoyle/MyCasa) | v0.4.22 | Core service: system info, file manager, shares; also `update.sh` and the release set |
 | [MyCasa-Gateway](https://github.com/craigmoyle/MyCasa-Gateway) | v0.4.18 | HTTP gateway; routes requests to the other services |
 | [MyCasa-MessageBus](https://github.com/craigmoyle/MyCasa-MessageBus) | v0.4.18 | Events and actions between services and the UI |
 | [MyCasa-UserService](https://github.com/craigmoyle/MyCasa-UserService) | v0.4.18 | Users, login and tokens |
@@ -102,6 +104,8 @@ curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/MyCasa/main/u
 sudo bash update.sh --check     # installed vs target versions; changes nothing
 sudo bash update.sh             # the update; it backs up first and rolls back on failure
 ```
+
+Or use the Update button in the web UI (Settings menu, admin only); it runs the same script.
 
 After an update, log in again and hard-refresh the browser. Everything it does, and what it keeps, is in
 [release/UPDATING.md](release/UPDATING.md).

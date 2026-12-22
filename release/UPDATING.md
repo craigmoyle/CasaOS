@@ -39,6 +39,38 @@ browser** (Ctrl+Shift+R) to load the new UI.
 
 Running it again when everything is already current says so and exits 0. `--force` re-applies anyway.
 
+## Update from the web UI
+
+From v0.4.22 the UI's Update button works again. When a newer release set is published (the core version in
+[`release-set.json`](release-set.json) on `main` is higher than the one running), the settings icon in the top bar gets a red dot,
+and Settings -> Update shows the changelog section of the new version. **Upgrade Now** runs the same `update.sh` as above.
+
+How it works:
+
+1. The core checks `https://raw.githubusercontent.com/craigmoyle/MyCasa/main/release/release-set.json` (and `CHANGELOG.md`),
+   at most once an hour. Offline it simply shows no update. The core version is the version of the set: every change to the set
+   bumps it.
+2. `POST /v1/sys/update` is **admin only**. It refuses (409) while another update runs and does nothing (200, "Already up to date")
+   when no newer set is published.
+3. Otherwise it starts the transient systemd unit `mycasa-update` (a separate cgroup, so the update can stop and restart
+   `casaos.service`). The unit downloads `https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh` and runs
+   `bash update.sh --yes`, appending everything it prints to `/var/log/casaos/upgrade.log` (reset at the start of each update).
+4. The UI shows that log. When `update.sh` has finished and the services are up, the last line is `CasaOS upgrade successfully` and
+   the UI signs you out (the user-service signing key is regenerated: log in again, then hard-refresh the browser).
+
+If it fails, `update.sh` restores the backup by itself (same as on the command line). The log then ends with
+`CasaOS upgrade failed` and the UI shows an error. Details are in the same log and in `/var/log/casaos-update.log`; an
+interrupted update is handled as described under [Roll back](#roll-back).
+
+```bash
+systemctl status mycasa-update        # only exists while an update runs
+tail -f /var/log/casaos/upgrade.log   # what the UI shows
+journalctl -u mycasa-update           # the wrapper's own errors
+```
+
+There is no setting to turn it off: only an admin can start it, and the UI only offers it when a newer set exists.
+See the [security notes](NOTES.md#update-from-the-web-ui-security-notes) for what that means.
+
 ## Check
 
 ```bash

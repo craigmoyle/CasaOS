@@ -13,7 +13,38 @@ Release history is in [CHANGELOG.md](../CHANGELOG.md); how to update is in [UPDA
   fails at upstream v0.4.15. The release workflow skips it (`-skip TestPorts`).
 - `go vet ./...` reports copylocks warnings in `service/notify.go` (existing, not touched).
 - The unsynchronised `handler.clients` map and the missing `recover` in the pump goroutines are described under 2 below.
-- The in-app update and the version check are disabled by design (`POST /v1/sys/update` answers 501). Update with `update.sh`.
+- The in-app update (v0.4.22) trusts GitHub `main` at run time and has no signature check; see
+  [the security notes](#update-from-the-web-ui-security-notes).
+- The user-service ignores a `role` sent with `PUT /v1/users/current`, and the only way to create a user is the first-run
+  registration, which always makes an admin. So today every account is an admin and "admin only" is a guard for the day a
+  non-admin exists (e.g. a user row edited by hand); I tested that case by editing the database.
+- The UI is unchanged. I did not test what it shows when the update request itself is refused (409, 502, 403): the dialog
+  probably keeps its spinner until you close it, because it does not handle a failed request.
+
+# Update from the web UI: security notes
+
+An admin can trigger a root action from the browser. What that means:
+
+- **Who.** `POST /v1/sys/update` needs a valid login token (401 otherwise) and the `admin` role (403 otherwise). The JWT has no role
+  claim, so the core asks the local user-service for the caller's role on every request; if that fails the answer is 503, not
+  "allowed". Requests that skipped authentication because they come from loopback have no token and are refused too.
+  The check endpoint is read-only, needs no login (as before) and is cached, so it cannot be used to make the box hammer GitHub.
+- **What runs.** `systemd-run` (root, because `casaos` runs as root) with constant arguments: a fixed script, the update URL and
+  the log path. Nothing from the request (body, query, headers) is used. The URLs are compiled in; there is no setting and no
+  API to change them. They are variables only so tests can point at a local server; production builds are https.
+- **Trust.** `update.sh` is downloaded from GitHub `main` at run time and trusted at the same level as the release assets it then
+  installs (both are only protected by my GitHub account and TLS). If that account were compromised, both the script and the assets
+  would be. The `.sha256` files next to the assets only catch corruption. There is **no signature verification**: a known
+  limitation. An optional future step is to sign `release-set.json`/`update.sh` and the tarballs (for example with minisign or
+  cosign) and have the wrapper and `update.sh` verify against a public key shipped in the core.
+- **Exposure.** Anyone who can log in as admin on the LAN can start an update; an attacker with an admin session can only make the
+  box install what is published in my repositories, not choose what runs.
+- **Concurrency.** One update at a time (the unit name, plus a lock in `update.sh`); a second request gets 409.
+- **Fetch limits.** The version check and the changelog are fetched with TLS verification, a 10 s total timeout, a 256 KB cap and
+  without following redirects. The version string must match `^v?\d+(\.\d+){1,3}$` before it reaches the UI or the logs. The
+  changelog is rendered by the UI as Markdown through DOMPurify (as before).
+- **Tested** on an OrbStack clone: 401/403/409, the unit surviving `systemctl restart casaos` and a full `update.sh` that stops
+  all services, success and failure markers, and the UI following the log (screenshots, Playwright).
 
 # Crash / memory-safety fixes (v0.4.19)
 
