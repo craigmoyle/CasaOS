@@ -25,7 +25,7 @@ PLAYWRIGHT_IMAGE=${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.49.0-jammy}
 USER_NAME=testadmin
 USER_PASS='BaselinePass-123'
 UI_OLD_BUNDLE=app.15331e6e.js
-UI_NEW_BUNDLE=app.253e87ef.js
+UI_NEW_BUNDLE=$(tar -tzf "$ASSETS"/linux-all-casaos-*.tar.gz | grep -o 'app\.[0-9a-f]*\.js' | head -n 1)
 WS_HDRS=(-H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==')
 SERVICES=(casaos-gateway casaos-message-bus casaos-user-service casaos-local-storage casaos-app-management rclone casaos)
 mkdir -p "$WORKDIR"
@@ -69,6 +69,7 @@ fresh() { # recreate the working machine from the seeded snapshot
     orb push -m "$M" "$REPO/update.sh" "$REPO/release/test/vm-checks.sh" /home/craig/ >/dev/null 2>&1
     # a token issued BEFORE the update, to prove it stops working afterwards
     vm 'source <(sed -n "/^login()/p;/^tokof()/p" /home/craig/vm-checks.sh); USER_NAME=testadmin; USER_PASS=BaselinePass-123; login | tokof > /root/state/tok-pre'
+    vm 'cp -n /etc/casaos/app-management.conf /root/state/conf.base' # baseline conf (seeded clones predate this file)
     snap pre
 }
 
@@ -214,6 +215,7 @@ curl -s -m 120 -X POST "$B/v2/app_management/compose" -H "Authorization: $T" -H 
 echo "payload preserve-me" > /DATA/update-test-file.txt; sha256sum /DATA/update-test-file.txt > /root/state/data.sha
 (cd /usr/bin && sha256sum casaos*) > /dev/null
 sha256sum /usr/bin/casaos* /usr/lib/systemd/system/*casaos* /usr/lib/systemd/system/rclone.service /usr/share/casaos/shell/* /usr/local/bin/mergerfs.ctl /etc/bash_completion.d/casaos* 2>/dev/null > /root/state/baseline.sha
+cp /etc/casaos/app-management.conf /root/state/conf.base
 (cd /etc/casaos && find . -type f -exec sha256sum {} \; | sort -k2) > /root/state/etc.sha
 (cd /var/lib/casaos/www && find . -type f -exec sha256sum {} \; | sort -k2) | sha256sum > /root/state/www.sha
 docker ps --format "{{.ID}} {{.Names}} {{.Status}}"; sync'
@@ -361,7 +363,7 @@ PY
     # (b2) setup script fails after the files were copied
     section "inject (b2): a setup script fails after files were copied -> automatic rollback (incl. removal of new files)"
     printf '#!/bin/bash\necho "simulated setup failure"\nexit 1\n' >"$WORKDIR/bad-setup.sh"
-    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.18.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
+    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.19.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
     push_assets "$WORKDIR/bad-setup" bad-setup
     rc=$(run_update "CASAOS_LOCAL_ASSETS=/home/craig/bad-setup")
     sed 's/^/  | /' "$WORKDIR/last.out" | tail -14

@@ -9,7 +9,7 @@ SERVICES=(casaos-gateway casaos-message-bus casaos-user-service casaos-local-sto
 SNAP=/root/snap
 STATE=/root/state
 OLD_BUNDLE=app.15331e6e.js
-NEW_BUNDLE=app.253e87ef.js
+NEW_BUNDLE=$(tar -tzf /home/craig/assets/linux-all-casaos-*.tar.gz 2>/dev/null | grep -o 'app\.[0-9a-f]*\.js' | head -n 1) # the bundle name depends on the build
 
 p() { echo "PASS $1"; }
 f() { echo "FAIL $1${2:+ :: $2}"; }
@@ -59,6 +59,8 @@ v_baseline() {
     (cd /var/lib/casaos/www && find . -type f -exec sha256sum {} \; | sort -k2) | sha256sum | diff -q - $STATE/www.sha >/dev/null && p "$l: UI tree identical to baseline" || f "$l: UI tree differs"
     for u in "${SERVICES[@]}"; do chk "$l: $u active" systemctl is-active --quiet "$u"; done
     eqv "$l: casaos -v" "$(casaos -v)" v0.4.15
+    chk "$l: app-management.conf has the original casaos.app store line (rollback restored it)" grep -qx 'appstore = https://casaos.app/store/main.zip' /etc/casaos/app-management.conf
+    chk "$l: app-management.conf has no fork store URL" sh -c '! grep -q craigmoyle /etc/casaos/app-management.conf'
     eqv "$l: gateway -v" "$(casaos-gateway -v)" v0.4.8
     eqv "$l: API version" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.15
     common_data_checks "$l"
@@ -86,7 +88,7 @@ v_updated() { # label "key ver;key ver;..."
         [[ -n $k ]] || continue
         eqv "$l: $k version" "$(get_version "$k" | sed 's/^v//')" "$v"
     done
-    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.18
+    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.19
     eqv "$l: container StartedAt unchanged (uptime not reset)" "$(docker inspect -f '{{.State.StartedAt}}' updatetest-app)" "$(cut -d' ' -f2 $SNAP/pre-update/container)"
     common_data_checks "$l"
     chk "$l: new UI bundle is served" sh -c "curl -s 127.0.0.1/ | grep -q $NEW_BUNDLE"
@@ -94,12 +96,38 @@ v_updated() { # label "key ver;key ver;..."
     chk "$l: /var/lib/casaos/manifest lists the new files" grep -q usr/bin/casaos-gateway /var/lib/casaos/manifest
     chk "$l: installed files are owned by root" sh -c '! find /usr/bin/casaos* /etc/casaos /usr/lib/systemd/system/casaos* /var/lib/casaos/www ! -user root | grep -q .'
     # user config files are kept exactly (only *.sample / env / start.d are shipped by the tarballs)
-    (cd /etc/casaos && for x in *.conf gateway.ini; do sha256sum "$x" | sed 's#  #  ./#'; done) >/tmp/cur.etc
-    eqv "$l: /etc/casaos *.conf and gateway.ini unchanged" "$(grep -Fxvc -f $SNAP/pre/etc /tmp/cur.etc || true)" 0
+    (cd /etc/casaos && for x in *.conf gateway.ini; do [ "$x" = app-management.conf ] || sha256sum "$x" | sed 's#  #  ./#'; done) >/tmp/cur.etc
+    eqv "$l: /etc/casaos *.conf (except app-management.conf) and gateway.ini unchanged" "$(grep -Fxvc -f $SNAP/pre/etc /tmp/cur.etc || true)" 0
+    v_features "$l"
     chk "$l: a complete backup exists" sh -c 'for d in /var/backups/casaos/2*; do [ "$(cat $d/PHASE)" = done ] && [ -s $d/files.tar.gz ] && exit 0; done; exit 1'
     chk "$l: log file written" test -s /var/log/casaos-update.log
     chk "$l: no interrupted-update marker" test ! -e /var/backups/casaos/.in-progress
     chk "$l: no work dirs left in /var/tmp" sh -c '! ls /var/tmp | grep -q casaos-update'
+}
+
+# New in this set: store switch, image-update API, crash fixes. Needs /root/state/conf.base (the baseline app-management.conf).
+v_features() {
+    local l=$1 T pid0 pid1 c
+    local NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
+    eqv "$l: app-management.conf: only the casaos.app line changed (store switched, big-bear line kept)" "$(diff <(sed "s#^appstore = https://casaos.app/store/main.zip#appstore = $NEW#" $STATE/conf.base) /etc/casaos/app-management.conf >/dev/null && echo same || echo DIFF)" same
+    eqv "$l: app-management.conf lists the new store once and no casaos.app" "$(grep -c "^appstore = $NEW$" /etc/casaos/app-management.conf)/$(grep -c 'casaos.app' /etc/casaos/app-management.conf)" 1/0
+    chk "$l: update summary mentioned the store switch" grep -q 'App store source' /var/log/casaos-update.log
+    T=$(cat $STATE/tok-now)
+    c=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v2/app_management/compose/updates -H "Authorization: $T")
+    eqv "$l: GET /v2/app_management/compose/updates with token via gateway" "$c" 200
+    c=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v2/app_management/compose/updates)
+    eqv "$l: GET /v2/app_management/compose/updates without token via gateway" "$c" 401
+    chk "$l: updates body is JSON with data" sh -c "curl -s -m 8 127.0.0.1/v2/app_management/compose/updates -H 'Authorization: $T' | python3 -c 'import json,sys;d=json.load(sys.stdin);assert isinstance(d,dict)'"
+    pid0=$(systemctl show -p MainPID --value casaos)
+    for _ in 1 2 3; do
+        c=$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v1/file/ws -H "Authorization: $T")
+    done
+    eqv "$l: plain GET /v1/file/ws (token, via gateway) -> 400" "$c" 400
+    sleep 1
+    pid1=$(systemctl show -p MainPID --value casaos)
+    eqv "$l: casaos kept its PID after the bad WebSocket GETs (no crash)" "$pid1" "$pid0"
+    eqv "$l: casaos NRestarts still 0" "$(systemctl show -p NRestarts --value casaos)" 0
+    chk "$l: no panic in the casaos journal" sh -c '! journalctl -u casaos --no-pager -n 200 | grep -qiE "panic|nil pointer"'
 }
 
 v_reboot() {
@@ -107,7 +135,7 @@ v_reboot() {
     for u in "${SERVICES[@]}"; do chk "$l: $u active" systemctl is-active --quiet "$u"; done
     eqv "$l: container id" "$(docker inspect -f '{{.Id}}' updatetest-app)" "$(cut -d' ' -f1 $SNAP/pre/container)"
     chk "$l: container running (Docker restart policy unless-stopped)" running
-    eqv "$l: casaos -v" "$(casaos -v)" v0.4.18
+    eqv "$l: casaos -v" "$(casaos -v)" v0.4.19
     eqv "$l: units started in dependency order" "$(journalctl -b -o short-monotonic -u casaos-gateway -u casaos-message-bus -u casaos-user-service -u casaos-local-storage -u casaos-app-management --no-pager | grep -E 'systemd\[1\]: Started' | sed -E 's/.*Started (casaos-[a-z-]+)\.service.*/\1/' | paste -sd' ' -)" 'casaos-gateway casaos-message-bus casaos-user-service casaos-local-storage casaos-app-management'
     T=$(login | tokof)
     chk "$l: login works" test -n "$T"

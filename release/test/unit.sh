@@ -45,8 +45,9 @@ for c in "${COMPONENTS[@]}"; do
     has "asset of $k contains its tag" "$asset" "-$tag.tar.gz"
     if [[ $asset == linux-amd64-* || $asset == linux-all-* ]]; then pass "asset of $k arch prefix"; else fail "asset of $k arch prefix" "$asset"; fi
 done
-eq "comp_target casaos" "$(comp_target casaos)" v0.4.18
-eq "comp_target app-management" "$(comp_target app-management)" v1.3.3
+eq "comp_target casaos" "$(comp_target casaos)" v0.4.19
+eq "comp_target app-management" "$(comp_target app-management)" v1.3.4
+eq "comp_target ui" "$(comp_target ui)" v0.4.27
 
 # --- sha256 verification
 printf 'hello\n' >"$T/a.tar.gz"
@@ -69,6 +70,23 @@ sed "s#^readonly STATE_FILE=.*#STATE_FILE=$T/state#" update.sh >"$T/u.sh"
 printf 'ui=v0.4.26\nappstore=v0.4.5\n' >"$T/state"
 out=$(CASAOS_UPDATE_SOURCE_ONLY=1 bash -c "source $T/u.sh; state_get ui; state_get appstore; state_get nothing")
 eq "state_get reads keys" "$out" $'v0.4.26\nv0.4.5'
+
+# --- app store switch (APPSTORE_CONF is readonly in update.sh: run a patched copy against a temp conf)
+sed "s#^readonly APPSTORE_CONF=.*#APPSTORE_CONF=$T/am.conf#; s#^Show() {#Show() { :; }; Show_() {#" update.sh >"$T/s.sh"
+NEW=https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip
+sw() { CASAOS_UPDATE_SOURCE_ONLY=1 bash -c "source $T/s.sh; switch_appstore"; }
+printf '[server]\nappstore = https://casaos.app/store/main.zip\nappstore = https://example.org/mine.zip' >"$T/am.conf" # no trailing newline, like the installer's
+sw
+eq "store switch: replaces the casaos.app entry, keeps the user's, keeps missing final newline" "$(cat "$T/am.conf"; echo .)" $'[server]\nappstore = '"$NEW"$'\nappstore = https://example.org/mine.zip.'
+cp "$T/am.conf" "$T/before"; sw
+eq "store switch: idempotent" "$(cat "$T/am.conf")" "$(cat "$T/before")"
+printf '[server]\nAppStore=https://casaos.app/store/main.zip  \nappstore = %s\n' "$NEW" >"$T/am.conf"; sw
+eq "store switch: no duplicate when the new URL is already listed (also odd spacing/case)" "$(cat "$T/am.conf")" $'[server]\nappstore = '"$NEW"
+printf '[server]\nappstore = https://casaos.app/store/main.zip.evil\n#appstore = https://casaos.app/store/main.zip\n' >"$T/am.conf"; cp "$T/am.conf" "$T/before"; sw
+eq "store switch: leaves lookalike and commented lines alone" "$(cat "$T/am.conf")" "$(cat "$T/before")"
+printf '[app]\nLogPath = /x\n' >"$T/am.conf"; cp "$T/am.conf" "$T/before"; sw
+eq "store switch: no appstore line -> file untouched" "$(cat "$T/am.conf")" "$(cat "$T/before")"
+rm -f "$T/am.conf"; ok "store switch: missing file is fine" sw
 
 # --- CLI behaviour that needs no privileges
 out=$(bash ./update.sh --help 2>&1); rc=$?

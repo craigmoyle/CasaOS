@@ -29,9 +29,10 @@ What happens, in order:
    `.sha256` file published next to it. Nothing on your system is touched until every asset has verified.
 3. Stops the 7 CasaOS services (reverse dependency order), then backs up to `/var/backups/casaos/<UTC timestamp>/`.
 4. Runs the migration scripts, copies the files, runs the setup scripts (same order as the official installer).
-5. Starts the services in dependency order and checks them: `systemctl is-active`, no crash loop, and HTTP checks through the
+5. Switches the app store source (see [App store](#app-store-source)).
+6. Starts the services in dependency order and checks them: `systemctl is-active`, no crash loop, and HTTP checks through the
    gateway (`/ping`, `/v1/sys/version/current`, users, message bus, app management).
-6. On **any** failure after the backup started it restores the backup, starts the old version and tells you so.
+7. On **any** failure after the backup started it restores the backup, starts the old version and tells you so.
 
 Afterwards: **log in again** (the user-service signing key is regenerated, so old sessions are invalid) and **hard-refresh the
 browser** (Ctrl+Shift+R) to load the new UI.
@@ -72,6 +73,7 @@ The 5 newest backups are kept (`CASAOS_BACKUP_KEEP=N` to change); each is roughl
 - **Docker, containers, images, volumes, `/DATA`**: never touched. Containers keep running during the update (same container id,
   uptime not reset). The script refuses to run when Docker is not running rather than updating blind.
 - `/etc/casaos/*.conf`, `gateway.ini` (your settings), and a customised `/etc/casaos/env` (the tarball only ships a placeholder).
+  The one exception is the `appstore =` line of `app-management.conf` described below; nothing else in your conf files is edited.
 - Databases and user data under `/var/lib/casaos` (users and password hashes, installed-app records, custom user config,
   downloaded app stores, storage settings).
 - Samba shares and anything outside the CasaOS files.
@@ -79,6 +81,32 @@ The 5 newest backups are kept (`CASAOS_BACKUP_KEEP=N` to change); each is roughl
 What is replaced: the CasaOS binaries, systemd units, `/usr/share/casaos`, `/etc/casaos/*.sample` and `start.d`, the UI
 (`/var/lib/casaos/www` is replaced as a whole so old JS bundles do not pile up) and the default app store
 (`/var/lib/casaos/appstore/default`).
+
+## App store source
+
+Upstream's default store (`https://casaos.app/store/main.zip`, IceWhale's host) is replaced by this fork's copy,
+`https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip` (see the CasaOS-AppStore repo, `release/STORE.md`).
+In `/etc/casaos/app-management.conf` the update:
+
+- replaces an `appstore = https://casaos.app/store/main.zip` line with `appstore = https://craigmoyle.github.io/CasaOS-AppStore/store/main.zip`;
+- keeps every other `appstore =` line you (or the installer) have, e.g. the big-bear one: remove it yourself if you do not want it;
+- does nothing when there is no such line (you already changed it) or the file does not exist, and never adds a duplicate, so
+  running the update again is harmless;
+- is part of the backup: `/etc/casaos` is saved before and restored by `--rollback` (the old store line comes back).
+
+`--check` tells you whether the switch is pending. The app store content that is already downloaded under `/var/lib/casaos/appstore`
+is kept; app-management refreshes it from the new URL (it checks every 10 minutes after start).
+
+## New options in `app-management.conf` (image update check)
+
+AppManagement v1.3.4 can check, without pulling anything, whether newer images exist for your apps
+(`GET /v2/app_management/compose/updates`, shown in the UI). The conf **sample** that ships with it
+(`/etc/casaos/app-management.conf.sample`) is refreshed by the update, but an existing `app-management.conf` is never overwritten, so
+yours does not list the new keys. That is fine: **when a key is absent the compiled-in default applies** (covered by
+`pkg/config` tests in CasaOS-AppManagement): `UpdateCheckEnabled = true`, `UpdateCheckInterval = 12h` (first check about 2 minutes
+after start, minimum 1h), no webhook. To change them add the keys under `[app]` in `/etc/casaos/app-management.conf` (see the sample for
+the comments), e.g. `UpdateCheckEnabled = false` to switch the check off, then `sudo systemctl restart casaos-app-management`.
+The check only talks to the image registries your apps already use (anonymous HEAD/tag-list requests).
 
 ## Notes and limits
 
