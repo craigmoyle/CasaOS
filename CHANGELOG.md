@@ -13,6 +13,29 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-22
+
+Release set: core v0.4.21, Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18, LocalStorage v0.4.18,
+AppManagement v1.3.5, CLI v0.4.19, UI v0.4.28, AppStore v0.4.5. The core binary itself is unchanged apart from its version;
+this release only carries the new set.
+
+### Fixed
+
+- AppManagement v1.3.5: "Check then update" no longer downgrades or rewrites an image tag you set yourself. It used to reset
+  the image of a store app to the tag the store pins, so if you had bumped the tag in Settings (say `app:1.2.0` while the store
+  pins `app:1.0.0`) the click pulled the older image, recreated the container and rewrote the compose file. Now the store's
+  tag is applied only when it is strictly newer than yours; otherwise only the images the update check flagged are pulled and
+  their containers recreated, and the compose file is left alone. The "update available" flag follows the same rule, so a
+  newer local tag no longer shows as an update. `force=true` never overwrites a tag that is not older either. An app that was
+  in two configured stores is now resolved against the first store in the config, not a random one.
+  Notes: [AppManagement notes](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md).
+- UI v0.4.28: failures of an app update were invisible. A failed update now shows an error toast with the backend message
+  (the handler read fields that do not exist). A compose app update no longer ends with the wrong "is the latest version!"
+  toast: the app list reloads and the toast says "Updated <app>". The spinner is cleared when the update ends or fails.
+
+Known, not changed: a failed `docker compose up` or image pull inside a store update is still reported as done by the
+backend (the pull error is published as an event); see the AppManagement notes.
+
 ## [0.4.20] - 2026-12-22
 
 Core only. The other components are unchanged from v0.4.19.
