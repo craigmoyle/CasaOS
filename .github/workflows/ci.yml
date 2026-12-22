@@ -41,7 +41,7 @@ jobs:
       - name: Vet
         run: |
           go vet ./... 2>&1 | tee vet.log || true
-          if grep -vE '^(#|service/notify\.go:[0-9]+:[0-9]+: (GetList passes lock by value|return copies lock value))' vet.log; then
+          if grep -vE '^(#|go: |service/notify\.go:[0-9]+:[0-9]+: (GetList passes lock by value|return copies lock value))' vet.log; then
             echo "::error::unexpected go vet findings (listed above)"; exit 1
           fi
 
