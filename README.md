@@ -153,3 +153,4 @@ CasaOS was created by IceWhale Technology and its contributors; the original wor
 git and their licence: Apache License 2.0, in [LICENSE](LICENSE), unchanged. Changes in this fork are under the same licence.
 CasaOS and IceWhale are names of their owners; this project is not affiliated with them and is not endorsed by them.
 Upstream: <https://github.com/IceWhaleTech/CasaOS>.
+<!-- ci smoke test, do not merge -->
