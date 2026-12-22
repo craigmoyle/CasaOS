@@ -29,7 +29,7 @@ func InitV1Router() http.Handler {
 	})))
 	e.Use(echo_middleware.Gzip())
 	e.Use(echo_middleware.Recover())
-	e.Use(echo_middleware.Logger())
+	e.Use(requestLogger(logOutput))
 
 	e.GET("/v1/sys/debug", v1.GetSystemConfigDebug) // //debug
 

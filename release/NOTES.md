@@ -89,6 +89,57 @@ v2 without Content-Type through the gateway -> 400 (the normal validator result)
 `go test -race ./model/... ./route/...` with Go 1.26.12 on linux/amd64 (golang:1): all pass. `go vet ./...` only reports the
 existing `service/notify.go` copylocks warnings (not touched).
 
+# Request-log secrets and the web terminal retry loop (unreleased)
+
+## What was wrong (reproduced on a v0.4.22 replica with real requests)
+1. **Secrets in the journal.** `route/v1.go:32` and `route/v2.go:71` installed `echo_middleware.Logger()`, whose default format prints
+   `${uri}`: the whole request URI. The UI puts the login token in the URL of every WebSocket (`?token=`, container terminal, Files
+   WebSocket) and the terminal's SSH `password` (and `username`, `port`) in the URL of `/v1/sys/wsssh`. After one terminal connect
+   `journalctl -u casaos` held the token and the password in clear. The same default logger is in AppManagement (container terminal
+   `/v1/container/<id>/terminal?token=`), UserService and LocalStorage (see "Not changed").
+2. **Retry loop.** `route/v1/ssh.go` `for login != 0 { NewSshClient(...) }` retried the same credentials with no pause, no read from the
+   socket and no exit when the browser had gone. With sshd down, one connect from the UI wrote 127,724 copies of
+   `dial tcp 127.0.0.1:22: connect: connection refused` (3.5 MB) in 4 s, and `casaos` stayed at ~110% CPU until restarted, long after
+   the browser had left. (The access-log line of that request is only written when the handler returns, i.e. never, which is why the
+   token showed up only for requests that ended.) The UI does not retry by itself: it opens the socket once (`TerminalCard.vue`).
+   It reaches the loop when its `ssh-login` pre-check passes and sshd then refuses; the replica has no sshd, so I let the pre-check pass in
+   the browser (Playwright route) to get there. The error of `NewSshConn` was also dropped (`ssConn` would be nil).
+
+## The fix
+- `route/logger.go`: a log format with `${path}` instead of `${uri}` (same fields otherwise, same JSON shape as the MessageBus logger),
+  and the writer redacts what could still carry a secret: a `?query` echoed in an error message becomes `?REDACTED`, and
+  `token|access_token|refresh_token|api_key|key|password|passwd|pwd|secret|authorization=<value>` becomes `...=REDACTED`
+  (e.g. a `;token=x` path parameter). Echo already JSON-escapes the fields, so a crafted path cannot forge a second log line (tested).
+  Authorization headers and cookies were never in the format; the test sends them and checks.
+- `route/v1/ssh.go` `WsSsh`: one login attempt. On failure (empty parameters, refused, wrong password, no shell) it sends the error
+  text, then a WebSocket close frame with code 1008 (policy violation) and returns. `defer wsConn.Close()` added. The UI shows the text in
+  the terminal pane (it prints whatever the socket sends).
+
+## Tests
+`route/logger_test.go`: nine hostile URLs (`password=`, `token=`, `TOKEN=`, `access_token`/`refresh_token`/`key`, fragment, percent-encoded
+parameter name, `;token=` path parameter, newline/quote log forging) with Authorization/Referer/Cookie headers, an error message that
+echoes the URI, and both real routers (v1 and v2). `route/v1/ssh_test.go`: a stub sshd (golang.org/x/crypto/ssh server) that rejects
+every password: one connection, a clear message, close code 1008; empty parameter, refused port and bad port the same.
+Written first: the SSH tests time out at the old code ("socket not closed by the server (retry loop?)"), the logger tests fail on the
+default logger. `go test -race` for `./route/...` passes.
+
+## Replica check (clone of casaos-update-seeded, deleted afterwards)
+Before/after with the same requests (token and password in the query, plain GET and WebSocket upgrade, through the Gateway):
+`token=ey` and the password in `journalctl -u casaos` 2/1 -> 0/0; AppManagement container terminal 1 -> 0; the log line is
+`"path":"/v1/sys/wsssh"`. Terminal through the real UI: old 127,724 frames in 4 s and 113% CPU afterwards; new 1 frame
+(`dial tcp 127.0.0.1:22: connect: connection refused`), socket closed by the server, CPU idle. With a real sshd installed on the clone: wrong
+password -> the UI's pre-check refuses as before; right password -> a working shell (`echo hello-$((6*7))` -> `hello-42`). The real
+replica's journal and `/var/log/casaos/*.log` held no `token=`/`password=` (nobody had used a WebSocket route there).
+
+## Not changed / limits
+- UserService and LocalStorage have the same `echo_middleware.Logger()` (`route/v2.go`) and still log `?token=` when a request carries one
+  (a REST call from the UI uses the `Authorization` header; only WebSockets use the query). Same two-line patch, not in this change.
+- The SSH password still travels in the URL of the terminal WebSocket (visible in browser history/devtools, and to anything in front of
+  the Gateway). Moving it into the first WebSocket message needs a UI change (M); the log no longer records it.
+- Noise (5-second `/v1/notify/system_status` lines) is unchanged.
+- I did not add a client-side reconnect/backoff: the UI has none for the terminal.
+- The login form's `error.response.data.data` in `TerminalCard.vue` still throws if the request fails without a response (not touched).
+
 # File move and copy data loss (unreleased)
 
 Triage item A1 (upstream #2367, #2104, #2181 are the user reports; the move path below was never fixed upstream). The Files app
