@@ -13,9 +13,7 @@ package service
 import (
 	"context"
 	"io"
-	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
@@ -92,39 +90,27 @@ func FileOperate(k string) {
 	}
 	for i := 0; i < len(temp.Item); i++ {
 		v := temp.Item[i]
-		if temp.Type == "move" {
-			lastPath := v.From[strings.LastIndex(v.From, "/")+1:]
-			if !file.CheckNotExist(temp.To + "/" + lastPath) {
-				if temp.Style == "skip" {
-					temp.Item[i].Finished = true
-					continue
-				} else {
-					os.RemoveAll(temp.To + "/" + lastPath)
-				}
+		var err error
+		switch temp.Type {
+		case "move":
+			// file.MoveInto never deletes the source before the destination is complete, never replaces an
+			// existing destination unless style is "overwrite" and refuses unsafe targets (itself, same folder).
+			_, err = file.MoveInto(v.From, temp.To, temp.Style)
+		case "copy":
+			if err = file.CheckTransfer(v.From, temp.To); err == nil {
+				err = file.CopyDir(v.From, temp.To, temp.Style)
 			}
-			err := file.CopyDir(v.From, temp.To, temp.Style)
-			if err == nil {
-				err = os.RemoveAll(v.From)
-				if err != nil {
-					logger.Error("file move error", zap.Any("err", err))
-					err = file.MoveFile(v.From, temp.To+"/"+lastPath)
-					if err != nil {
-						logger.Error("MoveFile error", zap.Any("err", err))
-						continue
-					}
-
-				}
-			}
-
-		} else if temp.Type == "copy" {
-			err := file.CopyDir(v.From, temp.To, temp.Style)
-			if err != nil {
-				continue
-			}
-		} else {
+		default:
 			continue
 		}
-
+		if err != nil {
+			logger.Error("file operation failed", zap.String("type", temp.Type), zap.String("from", v.From), zap.String("to", temp.To), zap.Error(err))
+			temp.Item[i].Error = err.Error()
+			if temp.Error == "" {
+				temp.Error = v.From + ": " + err.Error()
+			}
+		}
+		temp.Item[i].Finished = true
 	}
 	temp.Finished = true
 	FileQueue.Store(k, temp)

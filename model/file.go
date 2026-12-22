@@ -18,6 +18,7 @@ type FileOperate struct {
 	To            string     `json:"to" binding:"required"`
 	Style         string     `json:"style"`
 	Finished      bool       `json:"finished"`
+	Error         string     `json:"error,omitempty"` // first error of the operation, empty on success
 }
 
 type FileItem struct {
@@ -25,6 +26,7 @@ type FileItem struct {
 	Finished      bool   `json:"finished"`
 	Size          int64  `json:"size"`
 	ProcessedSize int64  `json:"processed_size"`
+	Error         string `json:"error,omitempty"`
 }
 
 type FileUpdate struct {

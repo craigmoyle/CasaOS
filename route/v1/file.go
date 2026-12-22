@@ -650,6 +650,13 @@ func PostOperateFileOrDir(ctx echo.Context) error {
 		return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SOURCE_DES_SAME, Message: common_err.GetMsg(common_err.SOURCE_DES_SAME)})
 	}
 
+	// refuse early (the UI shows the message) what could never work or would destroy data; FileOperate checks again
+	for _, it := range list.Item {
+		if err := file.CheckTransfer(it.From, list.To); err != nil {
+			return ctx.JSON(common_err.SERVICE_ERROR, model.Result{Success: common_err.SERVICE_ERROR, Message: err.Error()})
+		}
+	}
+
 	var total int64 = 0
 	for i := 0; i < len(list.Item); i++ {
 
