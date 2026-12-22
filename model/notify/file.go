@@ -19,4 +19,5 @@ type File struct {
 	Id             string `json:"id"`
 	To             string `json:"to"`
 	Type           string `json:"type"`
+	Error          string `json:"error,omitempty"` // set (status FAILED) when the operation failed; the UI ignores it
 }

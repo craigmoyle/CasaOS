@@ -306,10 +306,7 @@ func CopyDir(src string, dst string, style string) error {
 		return err
 	}
 	if !srcinfo.IsDir() {
-		if err = CopyFile(src, dst, style); err != nil {
-			fmt.Println(err)
-		}
-		return nil
+		return CopyFile(src, dst, style)
 	}
 	// dstPath := dst
 	lastPath := src[strings.LastIndex(src, "/")+1:]
@@ -330,21 +327,22 @@ func CopyDir(src string, dst string, style string) error {
 	if fds, err = ioutil.ReadDir(src); err != nil {
 		return err
 	}
+	// keep going after a failed entry (copy semantics as before) but report every failure
+	var errs []error
 	for _, fd := range fds {
 		srcfp := path.Join(src, fd.Name())
 		dstfp := dst // path.Join(dst, fd.Name())
 
 		if fd.IsDir() {
-			if err = CopyDir(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
-			}
+			err = CopyDir(srcfp, dstfp, style)
 		} else {
-			if err = CopyFile(srcfp, dstfp, style); err != nil {
-				fmt.Println(err)
-			}
+			err = CopyFile(srcfp, dstfp, style)
+		}
+		if err != nil {
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 func WriteToPath(data []byte, path, name string) error {

@@ -88,3 +88,52 @@ v2 without Content-Type through the gateway -> 400 (the normal validator result)
 ## Tests
 `go test -race ./model/... ./route/...` with Go 1.26.12 on linux/amd64 (golang:1): all pass. `go vet ./...` only reports the
 existing `service/notify.go` copylocks warnings (not touched).
+
+# File move and copy data loss (unreleased)
+
+Triage item A1 (upstream #2367, #2104, #2181 are the user reports; the move path below was never fixed upstream). The Files app
+"Cut" + "Paste" posts `POST /v1/batch/task` (`route/v1/file.go PostOperateFileOrDir`) with `type: move`, `to`, `style`
+(`overwrite` or `skip`, the two Paste entries of the context menu) and the items; `service.FileOperate` runs the queue.
+
+## What was wrong (all reproduced on a v0.4.22 replica with real requests, files checksummed before/after)
+`service/file.go FileOperate` implemented move as `CopyDir(from, to)` and then `os.RemoveAll(from)` when `CopyDir` returned nil,
+but `pkg/utils/file/file.go CopyDir`/`CopyFile` printed their errors and returned nil. So:
+1. Destination folder missing, or disk full part way: error printed, source deleted. (3 MB file to a missing folder: gone; three
+   files into a 1 MB tmpfs: source gone, destination holds two truncated files and an empty one.)
+2. A folder moved into its own subfolder: the copy recursed until "file name too long", the errors were swallowed, `RemoveAll(from)`
+   deleted the folder and with it the "copy". 4 files, 0 left.
+3. `to` that is the source's own folder but written differently (`/DATA/x/`, `/DATA/x/../x`, a symlink to it): the "same folder"
+   check in the route compares strings for the first item only, then `os.RemoveAll(to + "/" + name)` (run for every style except
+   `skip` when the destination exists) deleted the source itself. File gone.
+4. `overwrite` on an existing folder first `RemoveAll`ed the whole destination folder: unrelated files there were deleted.
+5. A move on one filesystem copied the bytes instead of renaming (#2367), so it was slow and doubled the I/O.
+6. Copy had the same swallowed errors, the same "into itself" recursion and the same same-folder source deletion.
+
+## The fix (`pkg/utils/file/move.go`, `service/file.go`, `route/v1/file.go`)
+- `CheckTransfer(src, dstDir)`: source must exist, destination must be an existing folder, destination (after resolving
+  symlinks) must not be the source's folder, and a folder cannot go into itself or a descendant. Used by the route (HTTP 500 with
+  the message, which the UI shows as a toast, before anything is queued) and again by `FileOperate` for move and copy.
+- `MoveInto(src, dstDir, style)`: `os.Rename` first. Only on `EXDEV` (another filesystem) it copies into a hidden staging folder
+  `.casaos-move-*` inside the destination folder, checks every file (written size == source size, `fsync`), renames the staged
+  copy into place (atomic) and only then `RemoveAll`s the source. Any error removes the staging folder and leaves the source as it
+  was. Symlinks are moved/copied as links (never followed); sockets, FIFOs and devices make a cross-filesystem move fail instead of
+  being skipped. Mode and mtime are preserved (ownership as before: the new owner is `casaos`'s user, root).
+- Conflicts: `skip` leaves the destination alone (and the source). `overwrite` replaces files; folders are **merged** (files only
+  present at the destination are kept; before, the whole destination folder was deleted first). Anything else, including the empty
+  style an API client may send, now fails with "destination already exists" instead of overwriting. A folder cannot replace a file
+  or the other way round.
+- `CopyDir` returns errors (all of them, joined) but still carries on with the other entries as before.
+- Errors are surfaced: logged, stored on the item and the operation (`error` field), and sent in the existing
+  `casaos:file:operate` message-bus event of the finished task as `status: "FAILED"` plus `error`. Pre-checks fail the POST itself.
+
+## Limits / not changed
+- The UI ignores `error` and `FAILED` (it only drops the task from the "Current tasks" list and reloads): the user sees the toast
+  for pre-check failures, otherwise only the log (`journalctl -u casaos`) and the event. A UI change would be needed for a toast.
+- The cross-filesystem copy is verified by size and `fsync`, not by a checksum (a second read of every byte). Moves of very large files
+  across disks therefore cost one read and one write; a crash in the middle leaves a `.casaos-move-*` folder in the destination.
+- `MoveInto` stops at the first error inside a merged folder: entries already moved stay moved, nothing is deleted that was not moved.
+- Copy still overwrites on any style other than `skip` (unchanged), follows symlinked files (copies their content) and fails on a
+  symlinked folder.
+- The queue itself (the unsynchronised `OpStrArr`, items processed one operation at a time, the "cancel" button not stopping a running copy)
+  is unchanged.
+- Tests: `pkg/utils/file/move_test.go` (each failure mode, with an injectable `rename` to simulate EXDEV), `service/file_operate_test.go`.

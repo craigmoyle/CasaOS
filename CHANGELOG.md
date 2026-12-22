@@ -13,6 +13,14 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+### Fixed
+
+- Files app, move and copy could delete your files. A move deleted the source even when the copy had failed (destination
+  missing or disk full), a folder moved into its own subfolder was wiped, and a `to` that named the source's own folder
+  (e.g. with a trailing slash) deleted the file. Now a move is a rename (instant on one filesystem), falls back to
+  copy + verify + delete only across filesystems, never removes the source unless the destination is complete, refuses the
+  unsafe targets, and reports the error (details: [release/NOTES.md](release/NOTES.md#file-move-and-copy-data-loss-unreleased)).
+
 ## [0.4.22] - 2026-12-22
 
 Release set: core v0.4.22; every other component is unchanged (Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18,

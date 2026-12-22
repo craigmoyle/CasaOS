@@ -124,6 +124,10 @@ func (i *notifyServer) SendFileOperateNotify(nowSend bool) {
 
 				task.Finished = true
 				task.Status = "FINISHED"
+				if temp.Error != "" {
+					task.Status = "FAILED"
+					task.Error = temp.Error
+				}
 				FileQueue.Delete(v)
 				OpStrArr = OpStrArr[1:]
 				go ExecOpFile()
@@ -193,6 +197,10 @@ func (i *notifyServer) SendFileOperateNotify(nowSend bool) {
 
 					task.Finished = true
 					task.Status = "FINISHED"
+					if temp.Error != "" {
+						task.Status = "FAILED"
+						task.Error = temp.Error
+					}
 					FileQueue.Delete(v)
 					OpStrArr = OpStrArr[1:]
 					go ExecOpFile()
