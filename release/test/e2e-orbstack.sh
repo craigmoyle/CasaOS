@@ -313,6 +313,22 @@ PY
     ui_smoke "final"
 }
 
+# The REAL path: update.sh fetched from GitHub raw, no CASAOS_* overrides, so it downloads the published releases.
+# ASSETS must hold the published tarballs (only the UI one is read, for the bundle name).
+scenario_real() {
+    fresh || return
+    section "real: update.sh from raw.githubusercontent.com, assets downloaded from the published GitHub releases"
+    vm 'curl -fsSL https://raw.githubusercontent.com/craigmoyle/CasaOS/release/craig/update.sh -o /home/craig/update-raw.sh && sha256sum /home/craig/update-raw.sh'
+    snap pre-update
+    orb -m "$M" sudo bash -c 'bash /home/craig/update-raw.sh --check' >"$WORKDIR/last.out" 2>&1
+    has "real: --check says all assets are published" "$(grep -c 'published:' "$WORKDIR/last.out")" 9
+    orb -m "$M" sudo bash -c 'bash /home/craig/update-raw.sh --yes' >"$WORKDIR/last.out" 2>&1
+    eq "real: update exit code" "$?" 0
+    sed 's/^/  | /' "$WORKDIR/last.out" | tail -30
+    has "real: assets were downloaded (not local)" "$(grep -c 'Downloading' "$WORKDIR/last.out")" 9
+    verify_updated "real"
+}
+
 scenario_inject() {
     local snapdiff rc
     # (a) corrupted checksum
