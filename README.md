@@ -1,250 +1,151 @@
-# CasaOS - Your Personal Cloud 
-<!-- Readme i18n links -->
-<!-- > English | [中文](#) | [Français](#) -->
+# MyCasa
 
-<p align="center">
-    <!-- CasaOS Banner -->
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_dark_night_800x300.png">
-        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800x300.png">
-        <img alt="CasaOS" src="https://raw.githubusercontent.com/IceWhaleTech/logo/main/casaos/casaos_banner_twilight_blue_800x300.png">
-    </picture>
-    <br/>
-    <i>Connect with the community, establish autonomy, reduce the cost of SaaS, and MAXIMIZE the potential for a personalized copilot.</i>
-    <br/>
-    <br/>
-    <!-- CasaOS Badges -->
-    <a href="https://github.com/IceWhaleTech/CasaOS" target="_blank">
-        <img alt="CasaOS Version" src="https://img.shields.io/github/v/release/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=CasaOS" />
-    </a>
-    <a href="https://github.com/IceWhaleTech/CasaOS/blob/main/LICENSE" target="_blank">
-        <img alt="CasaOS License" src="https://img.shields.io/github/license/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=License" />
-    </a>
-    <a href="https://github.com/IceWhaleTech/CasaOS/pulls" target="_blank">
-        <img alt="CasaOS Pull Requests" src="https://img.shields.io/github/issues-pr/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=PRs" />
-    </a>
-    <a href="https://github.com/IceWhaleTech/CasaOS/issues" target="_blank">
-        <img alt="CasaOS Issues" src="https://img.shields.io/github/issues/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Issues" />
-    </a>
-    <a href="https://codecov.io/gh/IceWhaleTech/CasaOS" > 
-    <img src="https://codecov.io/gh/IceWhaleTech/CasaOS/branch/main/graph/badge.svg?token=l9uMKGlkxM"/> 
-    </a>
-    <a href="https://github.com/IceWhaleTech/CasaOS/stargazers" target="_blank">
-        <img alt="CasaOS Stargazers" src="https://img.shields.io/github/stars/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Stars" />
-    </a>
-    <!-- <a href="https://github.com/IceWhaleTech/CasaOS/releases" target="_blank">
-    <img alt="CasaOS Downloads" src="https://img.shields.io/github/downloads/IceWhaleTech/CasaOS/total?color=162453&style=flat-square" />
-    </a> -->
-    <br/>
-    <!-- CasaOS Community -->
-    <a href="https://discord.gg/knqAbbBbeX" target="_blank">
-        <img alt="IceWhale Discord" src="https://img.shields.io/discord/884667213326463016?color=162453&style=flat-square&label=Discord&logo=discord&logoColor=fff" />
-    </a>
-    <a href="https://github.com/IceWhaleTech/CasaOS/discussions" target="_blank">
-        <img alt="CasaOS GitHub Discussions" src="https://img.shields.io/github/discussions/IceWhaleTech/CasaOS?color=162453&style=flat-square&label=Discussions&logo=github" />
-    </a>
-<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-<a href="#credits"><img alt="All Contributors" src="https://img.shields.io/static/v1?label=All%20Contributors&message=15&color=162453&style=flat-square&logo=Handshake&logoColor=fff" /></a>
-<!-- ALL-CONTRIBUTORS-BADGE:END -->
-    <br/>
-    <!-- CasaOS YouTube -->
-    <a href="https://www.youtube.com/channel/UC2zMrUYT17AJhIl9XWZzT8g" target="_blank">
-        <img alt="YouTube Tutorial Views" src="https://img.shields.io/youtube/channel/views/UC2zMrUYT17AJhIl9XWZzT8g?style=for-the-badge&logo=youtube&logoColor=red&label=YouTube%20Tutorial%20Views" />
-    </a>
-    <br/>
-    <!-- CasaOS Links -->
-    <a href="https://www.casaos.io" target="_blank">Website</a> |
-    <a href="http://demo.casaos.io" target="_blank">Demo</a> |
-    <a href="https://github.com/IceWhaleTech/CasaOS" target="_blank">GitHub</a>
-    <br/>
-    <br/>
-    <!-- CasaOS Snapshots -->
-    <kbd>
-      <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="snapshot-dark.jpg">
-          <source media="(prefers-color-scheme: light)" srcset="snapshot-light.jpg">
-          <img alt="CasaOS Snapshot" src="snapshot-light.jpg">
-      </picture>
-    </kbd>
-</p>
+"Casa" is Spanish for "home". MyCasa is the maintainer's own take on CasaOS.
 
-## Why do you need Personal Cloud?
+CasaOS, the personal cloud system by IceWhale, is end-of-life upstream. MyCasa is a maintained fork of the exact
+versions the maintainer runs. It is not affiliated with or endorsed by IceWhale. See [Credits and licence](#credits-and-licence).
 
-In 2020, the team noticed three important trends:
-- The cost of computing power and storage was decreasing fast.
-- A part of cloud computing was moving towards edge computing.
-- The issue of consumer data asset ownership and attribution had been ignored.
+This repository is the CasaOS core service (`casaos`), the release scripts for the whole set, and `update.sh`.
+The other components live in their own repositories, listed [below](#components).
 
-Based on these trends, the team proposed a thought experiment internally: what if personal clouds were available under $100 in next five years? This personal cloud would provide a low-cost data collaboration solution as a personal data center, storing and managing data for creators and small organizations. A distributed collaborative computing network can be formed by personal servers located around the world. It could also control and connect all smart devices, providing cross-ecosystem local intelligent services.
+## Status and scope
 
-Furthermore, the personal cloud could combine personal data to train personalized AI assistants. The idea is that this technology would be an effective way to solve the issue of consumer data asset ownership and , as well as provide a more affordable and efficient computing solution for individuals and small organizations.
+- One machine: Debian 12 or Ubuntu, amd64, systemd, Docker, on a LAN. That is what this is built and tested for.
+- Releases are linux amd64 only. There are no arm64, armv7 or riscv64 builds.
+- Not exposed to the internet. Nothing here has been checked for that use.
+- Tested: `update.sh` end to end on an OrbStack Debian 12 amd64 machine cloned from a real CasaOS install (update, reboot,
+  rollback, update again, no-op update, injected failures), the Go unit tests of each component, and a headless-browser
+  smoke test of the UI.
+- Not tested: Ubuntu, any other distribution, any non-amd64 hardware, a fresh install on a clean machine, internet exposure,
+  and Google Drive, OneDrive or Dropbox storage (the published binary is built without the OAuth credentials those need,
+  so I expect them not to work).
 
-> If you think what we are doing is valuable. Please **give us a star ⭐** and **fork it 🤞**!
+## How it differs from upstream CasaOS
 
-## Features
+Each component is the upstream tag the maintainer was running, plus these changes.
 
-- Friendly UI designed for home scenarios
-  - No code, no forms, intuitive, design for humanity
-- Multiple hardware and base system support
-  - ZimaBoard, NUC, RPi, old computers, whatever is available.
-- Selected apps in the app store, one-click installation
-  - Nextcloud, HomeAssistant, AdGuard, Jellyfin, *arr and more!
-- Easily install numerous Docker apps
-  - Over 100,000 apps from the Docker ecosystem can be easily installed
-- Elegant drive and file management
-  - What you see is what you get. No technical background required.
-- Well-designed system/app widgets
-  - What you care about, at a glance. Resource usage, app status, and more!
+- **Security fixes.**
+  - The message bus now requires an access token for WebSocket and Socket.IO connections from non-loopback callers.
+    The released build let any LAN client subscribe to every event without a token. The UI sends the token.
+  - Echo is raised past 4.16, which stopped trusting `X-Forwarded-For` unless an extractor is set. Every router with a
+    loopback JWT exemption now sets `e.IPExtractor` and uses `echo-jwt`, with regression tests. Without that, every request
+    proxied by the gateway would look like loopback and skip authentication.
+  - Crash fixes in core: upstream issues #2581 (unsafe cast of network stats) and #2606 (failed WebSocket upgrade kills the
+    process), and a v2 request with no `Content-Type` panicking (the gateway answered 502). Details in [release/NOTES.md](release/NOTES.md).
+- **Dependency uplift.** All Go components build with Go 1.26.12 and updated modules. Advisory counts are recorded for only
+  some components; see the notes of [UserService](https://github.com/craigmoyle/MyCasa-UserService/blob/main/release/NOTES.md)
+  and [AppManagement](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md), which also lists what
+  could not be raised.
+- **Offline version check.** The core makes no request to IceWhale servers to look for a new version. It reports the
+  installed version and `need_update = false`.
+- **In-app update disabled.** `POST /v1/sys/update` returns 501 with the `update.sh` command and runs nothing. The upstream
+  updater would install old upstream versions over this set.
+- **Image update awareness.** AppManagement checks the registries of your apps (anonymous, no pulls) and tells the UI when a
+  newer image exists, both for the same tag (rebuilt image) and for a newer version tag. The UI shows a badge on the app
+  card, a count with a "Check now" button, and a toast. An optional webhook (ntfy or JSON) is configured in
+  `app-management.conf`. Custom and non-store compose apps can now be updated from the UI too.
+- **Independent app store.** The store catalogue and its images are served from GitHub Pages
+  (`https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip`) instead of IceWhale hosts. `update.sh` switches the
+  `appstore =` line in `app-management.conf`.
+- **CI.** Each repository builds its release tarball with `release/build.sh` and publishes it from a tag-triggered GitHub
+  Actions workflow (actions on Node 24). Dependabot watches the Actions and dependencies.
 
-## Getting Started
+## What keeps the CasaOS name
 
-CasaOS fully supports ZimaBoard, Intel NUC, and Raspberry Pi. Also, more computers and development boards and fully compatible with Ubuntu, Debian, Raspberry Pi OS, and CentOS with one-liner installation.
+Binaries, systemd units, config and data paths (`/etc/casaos`, `/var/lib/casaos`, `casaos-*` units), Go module paths and
+release asset file names all keep their CasaOS names. This is deliberate. The installed system, the migration scripts, the
+UI and the other components expect those names, and renaming them would break existing installs and the in-place update
+for no gain. Only the repositories and documentation are named MyCasa.
 
-### Hardware Compatibility
+## Components
 
-- amd64 / x86-64
-- arm64
-- armv7
+Versions are those in [release/release-set.json](release/release-set.json), which `update.sh` installs.
 
-### System Compatibility
+| Repository | Version | What it does |
+|---|---|---|
+| [MyCasa](https://github.com/craigmoyle/MyCasa) | v0.4.20 | Core service: system info, file manager, shares; also `update.sh` and the release set |
+| [MyCasa-Gateway](https://github.com/craigmoyle/MyCasa-Gateway) | v0.4.18 | HTTP gateway; routes requests to the other services |
+| [MyCasa-MessageBus](https://github.com/craigmoyle/MyCasa-MessageBus) | v0.4.18 | Events and actions between services and the UI |
+| [MyCasa-UserService](https://github.com/craigmoyle/MyCasa-UserService) | v0.4.18 | Users, login and tokens |
+| [MyCasa-LocalStorage](https://github.com/craigmoyle/MyCasa-LocalStorage) | v0.4.18 | Disks and mounts |
+| [MyCasa-AppManagement](https://github.com/craigmoyle/MyCasa-AppManagement) | v1.3.4 | Docker compose apps: install, update, image update check |
+| [MyCasa-CLI](https://github.com/craigmoyle/MyCasa-CLI) | v0.4.19 | `casaos-cli`, for testing and diagnosing |
+| [MyCasa-UI](https://github.com/craigmoyle/MyCasa-UI) | v0.4.27 | Web UI (Vue) |
+| [MyCasa-AppStore](https://github.com/craigmoyle/MyCasa-AppStore) | v0.4.5 | App catalogue (compose files) and the store on GitHub Pages |
 
-Official Support
-- Debian 12 (✅ Tested, Recommended)
-- Ubuntu Server 20.04 (✅ Tested)
-- Raspberry Pi OS (✅ Tested)
+Upstream tags each one is based on:
 
-Community Support
-- Elementary 6.1 (✅ Tested)
-- Armbian 22.04 (✅ Tested)
-- Alpine (🚧 Not Fully Tested Yet)
-- OpenWrt (🚧 Not Fully Tested Yet)
-- ArchLinux (🚧 Not Fully Tested Yet)
+| Component | Upstream tag | Version it reports |
+|---|---|---|
+| core | v0.4.15 | 0.4.15 |
+| Gateway | v0.4.9-alpha4 | 0.4.8 |
+| MessageBus | v0.4.4-3-alpha2 | 0.4.4 |
+| UserService | v0.4.8 | 0.4.8 |
+| LocalStorage | v0.4.4 | 0.4.4 |
+| AppManagement | v0.4.10-alpha2 | 0.4.5 |
+| CLI | v0.4.4-3-alpha1 | 0.4.4 |
+| UI | v0.4.25 | 0.4.25 |
+| AppStore | v0.4.5 | content only |
 
-### Quick Setup CasaOS
+## Install
 
-Freshly install a system from the list above and run this command:
+`update.sh` moves an **existing** CasaOS install to this release set. It does not install CasaOS on a clean machine.
 
-```sh
-wget -qO- https://get.casaos.io | sudo bash
+I have not written an installer. What I know: the upstream installer (`get.casaos.io`) downloads the upstream releases pinned
+in its own script, which are the old versions this set was built from. The path that was tested is exactly that: a machine
+installed with the upstream installer, then `update.sh`. Whether the upstream installer still works for you, I have not checked.
+
+## Update
+
+```bash
+curl -fsSLo update.sh https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh
+sudo bash update.sh --check     # installed vs target versions; changes nothing
+sudo bash update.sh             # the update; it backs up first and rolls back on failure
 ```
 
-or
+After an update, log in again and hard-refresh the browser. Everything it does, and what it keeps, is in
+[release/UPDATING.md](release/UPDATING.md).
 
-```sh
-curl -fsSL https://get.casaos.io | sudo bash
+## Roll back
+
+```bash
+sudo bash update.sh --list-backups
+sudo bash update.sh --rollback                    # latest backup
+sudo bash update.sh --rollback 20250101T120000Z   # a specific one
 ```
 
-### Update CasaOS
+Rollback also reverts everything changed since that backup (new users, settings, apps installed through CasaOS).
+Docker containers and `/DATA` are not touched.
 
-CasaOS can be updated from the User Interface (UI), via `Settings ... Update`.  
+## Build
 
-Alternatively it can be updated from a terminal session.  To update from a terminal session, it must be done either from a secure shell (ssh) session to the device or from a directly attached terminal and keyboard to the device running CasaOS, this cannot be done from the terminal via the CasaOS User Interface (UI).  To update to the latest release of CasaOS from a terminal session run this command:
+`release/build.sh` builds `dist/linux-amd64-casaos-<version>.tar.gz` and its `.sha256`. See the header of the script for the
+Docker command. A tag push (`v*`) runs `.github/workflows/release-craig.yml`, which builds the tarball and publishes it
+with its checksum to the GitHub release. `release/VERSION` must match the tag.
 
-```sh
-wget -qO- https://get.casaos.io/update | sudo bash
-```
+Tests: `release/test/unit.sh` and `release/test/lint.sh` for `update.sh`, `go test ./...` for the service. The OrbStack
+end-to-end test is `release/test/e2e-orbstack.sh`.
 
-or
+## Docs
 
-```sh
-curl -fsSL https://get.casaos.io/update | sudo bash
-```
+- [release/UPDATING.md](release/UPDATING.md): update, check, rollback, what is preserved, app store source, config keys
+- [release/NOTES.md](release/NOTES.md): known issues and design notes for the core (crash fixes)
+- [CHANGELOG.md](CHANGELOG.md): releases of this fork; upstream's older changelog is kept at the bottom
+- [DEVELOPING.md](DEVELOPING.md): development setup (inherited from upstream, not re-checked)
+- [SECURITY.md](SECURITY.md): how to report a problem
+- Other repositories:
+  [Gateway](https://github.com/craigmoyle/MyCasa-Gateway),
+  [MessageBus notes](https://github.com/craigmoyle/MyCasa-MessageBus/blob/main/release/NOTES.md),
+  [UserService notes](https://github.com/craigmoyle/MyCasa-UserService/blob/main/release/NOTES.md),
+  [LocalStorage](https://github.com/craigmoyle/MyCasa-LocalStorage),
+  [AppManagement notes](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md),
+  [CLI](https://github.com/craigmoyle/MyCasa-CLI),
+  [UI](https://github.com/craigmoyle/MyCasa-UI),
+  [App store](https://github.com/craigmoyle/MyCasa-AppStore/blob/main/release/STORE.md)
 
-To determine version of CasaOS from a terminal session run this command:
+## Credits and licence
 
-```sh
-casaos -v
-```
-
-
-
-### Uninstall CasaOS
-
-
-v0.3.3 or newer
-
-```sh
-casaos-uninstall
-```
-
-Before v0.3.3
-
-```sh
-curl -fsSL https://get.icewhale.io/casaos-uninstall.sh | sudo bash
-```
-
-## Community 
-
-The word Casa comes from the Spanish word for "home". Project CasaOS originated as a pre-installed system for the crowdfunded product [ZimaBoard](https://www.zimaboard.com) on Kickstarter.
-
-After looking at many systems and software on the market, the team found no server system designed for home scenarios, sadly true.
-
-So, we set out to build this open-source project to develop CasaOS with our own hands, everyone in the community, and you.
-
-We believe that through community-driven collaborative innovation and open communication with global developers, we can reshape the digital home experience like never before.
-
-**A warm welcome for you to get help or share great ideas in the [Discord](https://discord.gg/knqAbbBbeX)!**
-
-[![Discord Card](https://discordapp.com/api/guilds/884667213326463016/widget.png?style=banner2)](https://discord.gg/knqAbbBbeX)
-
-## Contributing
-
-CasaOS is a community-driven open source project and the people involved are CasaOS users. That means CasaOS will always need contributions from community members just like you!
-
-- See <https://wiki.casaos.io/en/contribute> for ways of contributing to CasaOS
-- See <https://wiki.casaos.io/en/contribute/development> if you want to be involved in code contribution specifically
-
-
-## Credits
-
-Many thanks to everyone who has helped CasaOS so far!
-
-Everyone's contribution is greatly appreciated. ([Emoji Key](https://allcontributors.org/docs/en/emoji-key))
-
-<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
-<!-- prettier-ignore-start -->
-<!-- markdownlint-disable -->
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/jerrykuku"><img src="https://avatars.githubusercontent.com/u/9485680?v=4?s=100" width="100px;" alt=""/><br /><sub><b>老竭力</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=jerrykuku" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=jerrykuku" title="Documentation">📖</a> <a href="#ideas-jerrykuku" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-jerrykuku" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-jerrykuku" title="Maintenance">🚧</a> <a href="#platform-jerrykuku" title="Packaging/porting to new platform">📦</a> <a href="#question-jerrykuku" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3Ajerrykuku" title="Reviewed Pull Requests">👀</a></td>
-    <td align="center"><a href="https://github.com/LinkLeong"><img src="https://avatars.githubusercontent.com/u/13556972?v=4?s=100" width="100px;" alt=""/><br /><sub><b>link</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=LinkLeong" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=LinkLeong" title="Documentation">📖</a> <a href="#ideas-LinkLeong" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-LinkLeong" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-LinkLeong" title="Maintenance">🚧</a> <a href="#question-LinkLeong" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3ALinkLeong" title="Reviewed Pull Requests">👀</a></td>
-    <td align="center"><a href="https://github.com/tigerinus"><img src="https://avatars.githubusercontent.com/u/7172560?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Tiger Wang (王豫)</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=tigerinus" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=tigerinus" title="Documentation">📖</a> <a href="#ideas-tigerinus" title="Ideas, Planning, & Feedback">🤔</a> <a href="#infra-tigerinus" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="#maintenance-tigerinus" title="Maintenance">🚧</a> <a href="#mentoring-tigerinus" title="Mentoring">🧑‍🏫</a> <a href="#security-tigerinus" title="Security">🛡️</a> <a href="#question-tigerinus" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3Atigerinus" title="Reviewed Pull Requests">👀</a></td>
-    <td align="center"><a href="https://github.com/Lauren-ED209"><img src="https://avatars.githubusercontent.com/u/8243355?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Lauren</b></sub></a><br /><a href="#ideas-Lauren-ED209" title="Ideas, Planning, & Feedback">🤔</a> <a href="#fundingFinding-Lauren-ED209" title="Funding Finding">🔍</a> <a href="#projectManagement-Lauren-ED209" title="Project Management">📆</a> <a href="#question-Lauren-ED209" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=Lauren-ED209" title="Tests">⚠️</a></td>
-    <td align="center"><a href="https://JohnGuan.Cn"><img src="https://avatars.githubusercontent.com/u/3358477?v=4?s=100" width="100px;" alt=""/><br /><sub><b>John Guan</b></sub></a><br /><a href="#blog-JohnGuan" title="Blogposts">📝</a> <a href="#content-JohnGuan" title="Content">🖋</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=JohnGuan" title="Documentation">📖</a> <a href="#ideas-JohnGuan" title="Ideas, Planning, & Feedback">🤔</a> <a href="#eventOrganizing-JohnGuan" title="Event Organizing">📋</a> <a href="#mentoring-JohnGuan" title="Mentoring">🧑‍🏫</a> <a href="#question-JohnGuan" title="Answering Questions">💬</a> <a href="https://github.com/IceWhaleTech/CasaOS/pulls?q=is%3Apr+reviewed-by%3AJohnGuan" title="Reviewed Pull Requests">👀</a></td>
-    <td align="center"><a href="https://blog.tippybits.com"><img src="https://avatars.githubusercontent.com/u/17506770?v=4?s=100" width="100px;" alt=""/><br /><sub><b>David Tippett</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=dtaivpp" title="Documentation">📖</a> <a href="#ideas-dtaivpp" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-dtaivpp" title="Answering Questions">💬</a></td>
-    <td align="center"><a href="https://github.com/zarevskaya"><img src="https://avatars.githubusercontent.com/u/60230221?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Skaya</b></sub></a><br /><a href="#mentoring-zarevskaya" title="Mentoring">🧑‍🏫</a> <a href="#question-zarevskaya" title="Answering Questions">💬</a> <a href="#tutorial-zarevskaya" title="Tutorials">✅</a> <a href="#translation-zarevskaya" title="Translation">🌍</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/AuthorShin"><img src="https://avatars.githubusercontent.com/u/4959043?v=4?s=100" width="100px;" alt=""/><br /><sub><b>AuthorShin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=AuthorShin" title="Tests">⚠️</a> <a href="https://github.com/IceWhaleTech/CasaOS/issues?q=author%3AAuthorShin" title="Bug reports">🐛</a> <a href="#question-AuthorShin" title="Answering Questions">💬</a> <a href="#ideas-AuthorShin" title="Ideas, Planning, & Feedback">🤔</a></td>
-    <td align="center"><a href="https://github.com/baptiste313"><img src="https://avatars.githubusercontent.com/u/93325157?v=4?s=100" width="100px;" alt=""/><br /><sub><b>baptiste313</b></sub></a><br /><a href="#translation-baptiste313" title="Translation">🌍</a></td>
-    <td align="center"><a href="https://github.com/DrMxrcy"><img src="https://avatars.githubusercontent.com/u/58747968?v=4?s=100" width="100px;" alt=""/><br /><sub><b>DrMxrcy</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=DrMxrcy" title="Tests">⚠️</a> <a href="#ideas-DrMxrcy" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-DrMxrcy" title="Answering Questions">💬</a></td>
-    <td align="center"><a href="https://github.com/Joooost"><img src="https://avatars.githubusercontent.com/u/12090673?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Joooost</b></sub></a><br /><a href="#ideas-Joooost" title="Ideas, Planning, & Feedback">🤔</a></td>
-    <td align="center"><a href="https://potyarkin.ml"><img src="https://avatars.githubusercontent.com/u/334908?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Vitaly Potyarkin</b></sub></a><br /><a href="#ideas-sio" title="Ideas, Planning, & Feedback">🤔</a></td>
-    <td align="center"><a href="https://github.com/bearfrieze"><img src="https://avatars.githubusercontent.com/u/1023813?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Bjørn Friese</b></sub></a><br /><a href="#ideas-bearfrieze" title="Ideas, Planning, & Feedback">🤔</a></td>
-    <td align="center"><a href="https://github.com/Protektor-Desura"><img src="https://avatars.githubusercontent.com/u/1195496?v=4?s=100" width="100px;" alt=""/><br /><sub><b>Protektor</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/issues?q=author%3AProtektor-Desura" title="Bug reports">🐛</a> <a href="#ideas-Protektor-Desura" title="Ideas, Planning, & Feedback">🤔</a> <a href="#question-Protektor-Desura" title="Answering Questions">💬</a></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="https://github.com/llwaini"><img src="https://avatars.githubusercontent.com/u/59589857?v=4?s=100" width="100px;" alt=""/><br /><sub><b>llwaini</b></sub></a><br /><a href="#projectManagement-llwaini" title="Project Management">📆</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=llwaini" title="Tests">⚠️</a> <a href="#tutorial-llwaini" title="Tutorials">✅</a></td>
-    <td align="center"><a href="https://github.com/CorrectRoadH"><img src="https://avatars.githubusercontent.com/u/29306285?v=4?s=100" width="100px;" alt=""/><br /><sub><b>CorrectRoadH</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=correctroadh" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=correctroadh" title="Documentation">📖</a></td>
-    <td align="center"><a href="https://github.com/zhanghengxin"><img src="https://avatars.githubusercontent.com/u/24197448?v=4?s=100" width="100px;" alt=""/><br /><sub><b>zhanghengxin</b></sub></a><br /><a href="https://github.com/IceWhaleTech/CasaOS/commits?author=zhanghengxin" title="Code">💻</a> <a href="https://github.com/IceWhaleTech/CasaOS/commits?author=zhanghengxin" title="Documentation">📖</a></td>
-  </tr>
-</table>
-
-<!-- markdownlint-restore -->
-<!-- prettier-ignore-end -->
-
-<!-- ALL-CONTRIBUTORS-LIST:END -->
-
-This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind are welcome!
-
-## Changelog
-
-Detailed changes for each release are documented in the [release notes](https://github.com/IceWhaleTech/CasaOS/releases).
-
----
-
-<p align="center">
-    <a href="https://dashboard.trackgit.com/token/l5q8egi92tfhlxd70l2l">
-        <img src="https://us-central1-trackgit-analytics.cloudfunctions.net/token/ping/l5q8egi92tfhlxd70l2l" alt="trackgit-views" />
-    </a>
-</p>
+CasaOS was created by IceWhale Technology and its contributors; the original work is theirs. MyCasa keeps their history in
+git and their licence: Apache License 2.0, in [LICENSE](LICENSE), unchanged. Changes in this fork are under the same licence.
+CasaOS and IceWhale are names of their owners; this project is not affiliated with them and is not endorsed by them.
+Upstream: <https://github.com/IceWhaleTech/CasaOS>.

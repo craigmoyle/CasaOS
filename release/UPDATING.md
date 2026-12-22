@@ -1,4 +1,4 @@
-# Updating CasaOS (craigmoyle release set)
+# Updating MyCasa (craigmoyle release set)
 
 `update.sh` moves an **already installed** CasaOS (installed with IceWhale's official installer: amd64, Debian/Ubuntu, systemd)
 to the release set in [`release-set.json`](release-set.json). It applies the release tarballs the same way the official

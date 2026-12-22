@@ -1,3 +1,20 @@
+# MyCasa core: known issues and design notes
+
+Known issues and design notes for the core service (`casaos`). The fixes in v0.4.19 are described in detail below.
+Release history is in [CHANGELOG.md](../CHANGELOG.md); how to update is in [UPDATING.md](UPDATING.md).
+
+## Known issues
+
+- Google Drive, OneDrive and Dropbox storage: upstream baked IceWhale's OAuth credentials into the binary from CI secrets.
+  The published MyCasa build has none (no secrets are set on the repository), so these drivers are built without credentials.
+  I expect adding such a drive to fail; I have not tested it. Build with your own credentials via `release/build.sh` (see its header).
+  Their redirect URI also still points at IceWhale's `cloudoauth.files.casaos.app` relay, which this project does not control.
+- `go test ./...` fails `TestPorts` on a bare container or CI runner, because it depends on listening sockets of the host. It also
+  fails at upstream v0.4.15. The release workflow skips it (`-skip TestPorts`).
+- `go vet ./...` reports copylocks warnings in `service/notify.go` (existing, not touched).
+- The unsynchronised `handler.clients` map and the missing `recover` in the pump goroutines are described under 2 below.
+- The in-app update and the version check are disabled by design (`POST /v1/sys/update` answers 501). Update with `update.sh`.
+
 # Crash / memory-safety fixes (v0.4.19)
 
 Fixed on `main`, released as v0.4.19 (`release/VERSION`; v0.4.18 was the dependency-uplift release).

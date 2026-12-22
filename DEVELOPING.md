@@ -1,4 +1,8 @@
 # CasaOS Development
+
+> This is upstream's development guide, inherited unchanged and not re-checked for MyCasa.
+> To build the release tarball see [release/build.sh](release/build.sh).
+
 Here we will describe the steps required to setup a development environment with CasaOS.  
 
 - [Setting up development environment](#setting-up-development-environment)  

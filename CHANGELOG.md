@@ -1,20 +1,137 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to MyCasa are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versions follow the CasaOS numbering (the next patch above the
+highest upstream tag), not a strict reading of [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+This file covers the core (`MyCasa`, the `casaos` service) and the release set `update.sh` installs. Each component has its
+own version. The set at any release is in [release/release-set.json](release/release-set.json).
+
+Upstream base versions (what the maintainer was running, and what everything here starts from): core v0.4.15, Gateway
+v0.4.9-alpha4 (reports 0.4.8), MessageBus v0.4.4-3-alpha2 (0.4.4), UserService v0.4.8, LocalStorage v0.4.4,
+AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore v0.4.5.
 
 ## [Unreleased]
 
-### Added
+## [0.4.20] - 2026-12-22
+
+Core only. The other components are unchanged from v0.4.19.
 
 ### Changed
 
+- The in-app update message (`POST /v1/sys/update`, the 501 answer) points to the `update.sh` on the MyCasa `main` branch.
+- The repository is now named MyCasa (was CasaOS). `update.sh`, the release set and the docs use the new repository names.
+  Binaries, services, paths, Go module paths and release asset names keep their CasaOS names.
+- README and docs rewritten for MyCasa; upstream's marketing README, screenshots and issue-template links are gone.
 
-### Removed
+## [0.4.19] - 2026-12-22
+
+Release set: core v0.4.19, Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18, LocalStorage v0.4.18,
+AppManagement v1.3.4, CLI v0.4.19, UI v0.4.27, AppStore v0.4.5.
+
+### Added
+
+- Image update awareness (AppManagement v1.3.4 and UI v0.4.27, see below).
+- Updating custom and non-store apps from the UI (AppManagement v1.3.4, UI v0.4.27, see below).
+- `update.sh` switches the app store source in `/etc/casaos/app-management.conf` to the independent store (see below).
+
+### Fixed
+
+- Upstream #2581: unsafe cast of network stats (`found pointer to free object`). The periodic task and two handlers now copy
+  the fields one by one (`model.IOCountersFromGopsutil`).
+- Upstream #2606: a failed WebSocket upgrade left a nil connection, and the goroutines that used it killed the whole `casaos`
+  process. `ConnectWebSocket` and `WsSsh` now return after a failed upgrade.
+- A v2 request without `Content-Type` panicked (the gateway answered 502). It now gets the normal validator answer (400).
+- Details, including what was and was not proven, are in [release/NOTES.md](release/NOTES.md).
+
+## [0.4.18] - 2026-12-21
+
+First release of the fork (phase 1): the exact versions the maintainer runs, rebuilt with fixes. Release set:
+
+| Component | Version | Based on upstream |
+|---|---|---|
+| core | v0.4.18 | v0.4.15 |
+| Gateway | v0.4.18 | v0.4.9-alpha4 |
+| MessageBus | v0.4.18 | v0.4.4-3-alpha2 |
+| UserService | v0.4.18 | v0.4.8 |
+| LocalStorage | v0.4.18 | v0.4.4 |
+| AppManagement | v1.3.3 | v0.4.10-alpha2 |
+| CLI | v0.4.19 | v0.4.4-3-alpha1 |
+| UI | v0.4.26 | v0.4.25 |
+| AppStore | v0.4.5 | v0.4.5 (content only) |
+
+The CLI was first released as v0.4.19 and had no v0.4.18.
 
 ### Security
+
+- MessageBus: WebSocket and Socket.IO need a valid access token from non-loopback callers. Before, any LAN client could
+  open `/v2/message_bus/event/{id}` without a token and read every event. UI v0.4.26 sends the token on its Socket.IO
+  connection. **An old UI with the new MessageBus loses live updates**, so install both together (`update.sh` does).
+- Echo raised to 4.16.x in the Go components. Echo's `RealIP()` stopped trusting `X-Forwarded-For` unless an extractor is set,
+  which would have made every request proxied by the Gateway look like loopback and skip JWT. Every router with a loopback
+  exemption now sets `e.IPExtractor` and uses `echo-jwt`. Regression tests cover a forged `X-Forwarded-For` from a LAN peer.
+- Advisory counts, where they are recorded: UserService went from 22 reachable, 24 package-level and 27 module-level findings
+  to none ([notes](https://github.com/craigmoyle/MyCasa-UserService/blob/main/release/NOTES.md)). AppManagement went from 70
+  reachable findings (132 module-level) to 17 (26 module-level); what is left is in the Docker and compose libraries and could not
+  be raised ([notes](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md)). MessageBus keeps 3 findings
+  with no upstream fix ([notes](https://github.com/craigmoyle/MyCasa-MessageBus/blob/main/release/NOTES.md)). No counts are recorded for core, Gateway
+  and LocalStorage.
+
+### Changed
+
+- All Go components build with Go 1.26.12 and updated modules.
+- Core: the in-app update (`POST /v1/sys/update`) answers 501 and runs nothing, and the version check makes no outbound
+  request. The upstream updater would install old upstream versions over this set. The `update.sh` shipped in the tarball is a
+  stub that prints the MyCasa command.
+- UI: removed the dead `@icewhale/icewhale-files-openapi` dependency, pinned the IceWhale packages to the lockfile, added vitest.
+- MessageBus: fixed a deadlock in `Unsubscribe` (it locked once per loop iteration).
+- CLI: OpenAPI specs pinned to the service tags above; dropped the docker and compose dependencies.
+- Release builds: `release/build.sh` in every repository builds the linux amd64 tarball with the same layout as the upstream
+  asset (binary not UPX-packed, so larger). Upstream workflows are disabled; `release-craig.yml` builds and publishes on a
+  tag push. Cloud-drive OAuth credentials are optional build inputs and empty in the published core.
+- Added `update.sh`: updates an existing CasaOS install to the set, with a full backup, health checks and automatic rollback.
+
+## Release set history after v0.4.18 (by topic)
+
+### Image update awareness (AppManagement v1.3.4, UI v0.4.27)
+
+AppManagement checks, without pulling, whether a newer image exists for every deployed app: store, custom and
+`is_uncontrolled` compose apps and standalone containers, on `latest` or on pinned tags. It reports `update_available`
+(same tag, new build) and `newer_tag_available` (a newer version tag of the same shape). New API:
+`GET /v2/app_management/compose/updates` and `POST /v2/app_management/compose/updates/check`. It sends the message bus event
+`app-management:app:image-update-available` once per app, image and new version. Options in `app-management.conf`:
+`UpdateCheckEnabled`, `UpdateCheckInterval` (default 12h), `UpdateNotifyWebhook` and `UpdateNotifyFormat` (`ntfy` or `json`).
+The UI shows a badge on the app card, a count with a "Check now" button, and a toast. Design and limits:
+[AppManagement notes](https://github.com/craigmoyle/MyCasa-AppManagement/blob/main/release/NOTES.md).
+
+### Custom app update (AppManagement v1.3.4, UI v0.4.27)
+
+`PATCH /v2/app_management/compose/{id}` now updates custom and non-store apps: it pulls the services the checker flagged and
+recreates only those containers, and leaves the compose file alone. A newer version tag only produces a message, because
+pinned tags are never rewritten. Store apps keep the old flow. Store apps marked `is_uncontrolled` are now treated as custom
+(before, `PATCH` rewrote their images from the store). The UI shows "Check then update" for uncontrolled apps with an update.
+
+### Store independence (AppStore v0.4.5 content, `update.sh`)
+
+The catalogue (183 apps in the repository) and its images are built and published to GitHub Pages by a workflow, at
+`https://craigmoyle.github.io/MyCasa-AppStore/store/main.zip`. Upstream pointed at `casaos.app` and jsDelivr copies of
+IceWhale's repository. `update.sh` replaces the `appstore =` line that pointed at `casaos.app`, and the interim Pages URL
+used before the rename, and leaves any other store line alone. Details: [STORE.md](https://github.com/craigmoyle/MyCasa-AppStore/blob/main/release/STORE.md).
+Also fixed in the catalogue: wrong-case asset URLs and a PsiTransfer port that AppManagement skipped.
+
+### Rename and branches
+
+- The nine forks were renamed from `CasaOS*` to `MyCasa*` (core, Gateway, MessageBus, UserService, LocalStorage,
+  AppManagement, CLI, UI, AppStore). GitHub redirects old repository URLs, but GitHub Pages does not: the old store URL
+  returns 404 and `update.sh` rewrites it.
+- The release line used to live on a `release/craig` branch. It is now `main` in every repository, with upstream's history
+  merged in for ancestry. Upstream is end-of-life and `main` does not follow it.
+- GitHub Actions moved to v7 (Node 24) on ubuntu-24.04, and Dependabot was added for Actions and dependencies.
+
+## Upstream CasaOS history
+
+Everything below is IceWhale's changelog, unchanged. It stops at 0.4.3; later upstream releases were documented on
+[IceWhale's release page](https://github.com/IceWhaleTech/CasaOS/releases).
 
 ## [0.4.3]
 
