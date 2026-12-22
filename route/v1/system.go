@@ -3,17 +3,21 @@ package v1
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/ioutil"
 	"net/http"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/IceWhaleTech/CasaOS-Common/external"
 	http2 "github.com/IceWhaleTech/CasaOS-Common/utils/http"
+	"github.com/IceWhaleTech/CasaOS-Common/utils/jwt"
 	"github.com/IceWhaleTech/CasaOS-Common/utils/port"
 	"github.com/IceWhaleTech/CasaOS/common"
 	"github.com/IceWhaleTech/CasaOS/model"
@@ -28,10 +32,6 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// SystemUpdateDisabledMsg is returned by POST /v1/sys/update.
-const SystemUpdateDisabledMsg = "In-app update is disabled in this build. Update from a shell with: " +
-	"curl -fsSL https://raw.githubusercontent.com/craigmoyle/MyCasa/main/update.sh | sudo bash"
-
 // @Summary check version
 // @Produce  application/json
 // @Accept application/json
@@ -40,7 +40,8 @@ const SystemUpdateDisabledMsg = "In-app update is disabled in this build. Update
 // @Success 200 {string} string "ok"
 // @Router /sys/version/check [get]
 func GetSystemCheckVersion(ctx echo.Context) error {
-	need, version := version.IsNeedUpdate(service.MyService.Casa().GetCasaosVersion())
+	latest, checkErr := service.MyService.Casa().GetCasaosVersion()
+	need, version := version.IsNeedUpdate(latest)
 	if need {
 		installLog := model2.AppNotify{}
 		installLog.State = 0
@@ -55,10 +56,66 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 	data["need_update"] = need
 	data["version"] = version
 	data["current_version"] = common.VERSION
+	if checkErr != nil { // offline-safe: still a normal answer, with need_update=false
+		data["check_error"] = "Could not check for updates: " + checkErr.Error()
+	}
 	return ctx.JSON(common_err.SUCCESS, model.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS), Data: data})
 }
 
-// @Summary 系统信息
+// Seams for tests.
+var (
+	updateIsAdmin = callerIsAdmin
+	updateRunning = service.UpdateRunning
+	updateStart   = service.StartUpdate
+	updateLatest  = func() (model.Version, error) { return service.MyService.Casa().GetCasaosVersion() }
+)
+
+// userServiceHTTP talks to the local user-service. Its URL comes from the runtime dir, never from a request.
+var userServiceHTTP = &http.Client{Timeout: 5 * time.Second}
+
+// callerIsAdmin asks the user-service for the role of the authenticated caller. The JWT carries no role, and requests
+// that skipped JWT (loopback, no token) carry no claims, so they are never admin.
+func callerIsAdmin(ctx echo.Context) (bool, error) {
+	claims, ok := ctx.Get("user").(*jwt.Claims)
+	if !ok || claims == nil {
+		return false, nil
+	}
+	addr, err := os.ReadFile(filepath.Join(config.CommonInfo.RuntimePath, external.UserServiceAddressFilename))
+	if err != nil {
+		return false, err
+	}
+	req, err := http.NewRequest(http.MethodGet, strings.TrimSpace(string(addr))+"/v1/users/current", nil)
+	if err != nil {
+		return false, err
+	}
+	// user_id is what the user-service trusts on loopback; it validates the token as well when it is not skipped.
+	req.Header.Set("user_id", strconv.Itoa(claims.ID))
+	req.Header.Set(echo.HeaderAuthorization, ctx.Request().Header.Get(echo.HeaderAuthorization))
+	if req.Header.Get(echo.HeaderAuthorization) == "" {
+		req.Header.Set(echo.HeaderAuthorization, ctx.QueryParam("token"))
+	}
+	resp, err := userServiceHTTP.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	var res struct {
+		Data struct {
+			ID   int    `json:"id"`
+			Role string `json:"role"`
+		} `json:"data"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&res) != nil {
+		return false, fmt.Errorf("user-service answered %d", resp.StatusCode)
+	}
+	return res.Data.ID == claims.ID && res.Data.Role == "admin", nil
+}
+
+func updateReply(ctx echo.Context, code int, msg string) error {
+	return ctx.JSON(code, model.Result{Success: code, Message: msg})
+}
+
+// @Summary start a system update (admin only)
 // @Produce  application/json
 // @Accept application/json
 // @Tags sys
@@ -66,9 +123,32 @@ func GetSystemCheckVersion(ctx echo.Context) error {
 // @Success 200 {string} string "ok"
 // @Router /sys/update [post]
 func SystemUpdate(ctx echo.Context) error {
-	// The upstream updater (get.casaos.io / IceWhaleTech/get) would replace this build with old upstream
-	// versions, so it is disabled and nothing is executed.
-	return ctx.JSON(http.StatusNotImplemented, model.Result{Success: http.StatusNotImplemented, Message: SystemUpdateDisabledMsg})
+	admin, err := updateIsAdmin(ctx)
+	if err != nil {
+		return updateReply(ctx, http.StatusServiceUnavailable, "Could not verify your role: "+err.Error())
+	}
+	if !admin {
+		return updateReply(ctx, http.StatusForbidden, "Only an administrator can update the system")
+	}
+	if running, err := updateRunning(); err != nil {
+		return updateReply(ctx, http.StatusInternalServerError, err.Error())
+	} else if running {
+		return updateReply(ctx, http.StatusConflict, "An update is already running")
+	}
+	latest, err := updateLatest()
+	if err != nil {
+		return updateReply(ctx, http.StatusBadGateway, "Could not check for updates: "+err.Error())
+	}
+	if need, _ := version.IsNeedUpdate(latest); !need {
+		return updateReply(ctx, http.StatusOK, "Already up to date")
+	}
+	switch err := updateStart(); {
+	case errors.Is(err, service.ErrUpdateRunning):
+		return updateReply(ctx, http.StatusConflict, "An update is already running")
+	case err != nil:
+		return updateReply(ctx, http.StatusInternalServerError, "Could not start the update: "+err.Error())
+	}
+	return updateReply(ctx, http.StatusOK, "Update started; the page will sign you out when it is done")
 }
 
 // @Summary  get logs
@@ -88,7 +168,7 @@ func GetSystemConfigDebug(ctx echo.Context) error {
 	array := service.MyService.System().GetSystemConfigDebug()
 	disk := service.MyService.System().GetDiskInfo()
 	sys := service.MyService.System().GetSysInfo()
-	version := service.MyService.Casa().GetCasaosVersion()
+	version, _ := service.MyService.Casa().GetCasaosVersion()
 	var bugContent string = fmt.Sprintf(`
 	 - OS: %s
 	 - CasaOS Version: %s

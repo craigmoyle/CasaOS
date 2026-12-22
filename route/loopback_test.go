@@ -55,3 +55,30 @@ func TestLoopbackJWTSkipper(t *testing.T) {
 		}
 	}
 }
+
+// POST /v1/sys/update starts a root action: no token from the LAN is 401 and, even where JWT is skipped
+// (loopback, no claims), the handler refuses because the caller cannot be shown to be an admin.
+func TestSystemUpdateAuth(t *testing.T) {
+	h := InitV1Router()
+	for _, tc := range []struct {
+		name, remote, xff string
+		want              int
+	}{
+		{"LAN client without token", "192.168.1.50:5000", "", http.StatusUnauthorized},
+		{"proxied LAN client without token", "127.0.0.1:5000", "192.168.1.50", http.StatusUnauthorized},
+		{"local process without token", "127.0.0.1:5000", "", http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/v1/sys/update", nil)
+			req.RemoteAddr = tc.remote
+			if tc.xff != "" {
+				req.Header.Set("X-Forwarded-For", tc.xff)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("want %d, got %d: %s", tc.want, rec.Code, rec.Body)
+			}
+		})
+	}
+}
