@@ -15,7 +15,6 @@ import (
 
 	"github.com/gorilla/websocket"
 	"go.uber.org/zap"
-	"golang.org/x/crypto/ssh"
 
 	modelCommon "github.com/IceWhaleTech/CasaOS-Common/model"
 )
@@ -44,6 +43,13 @@ func PostSshLogin(ctx echo.Context) error {
 	return ctx.JSON(common_err.SUCCESS, modelCommon.Result{Success: common_err.SUCCESS, Message: common_err.GetMsg(common_err.SUCCESS)})
 }
 
+// wsSshFail tells the browser why and closes the socket with a "policy violation" close frame, so the UI
+// can tell a refusal from a network drop.
+func wsSshFail(wsConn *websocket.Conn, msg string) {
+	wsConn.WriteMessage(websocket.TextMessage, []byte(msg+"\r\n\x1b[0m"))
+	wsConn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "ssh login failed"))
+}
+
 func WsSsh(ctx echo.Context) error {
 	_, e := exec.LookPath("ssh")
 	if e != nil {
@@ -57,36 +63,31 @@ func WsSsh(ctx echo.Context) error {
 	if err != nil {
 		return nil // the upgrader has already written the HTTP error; wsConn is nil
 	}
+	defer wsConn.Close()
 	logBuff := new(bytes.Buffer)
 
 	quitChan := make(chan bool, 3)
-	// user := ""
-	// password := ""
-	var login int = 1
 	cols, _ := strconv.Atoi(utils.DefaultQuery(ctx, "cols", "200"))
 	rows, _ := strconv.Atoi(utils.DefaultQuery(ctx, "rows", "32"))
-	var client *ssh.Client
-	for login != 0 {
 
-		var err error
-		if userName == "" || password == "" || port == "" {
-			wsConn.WriteMessage(websocket.TextMessage, []byte("username or password or port is empty"))
-		}
-		client, err = sshHelper.NewSshClient(userName, password, port)
-
-		if err != nil && client == nil {
-			wsConn.WriteMessage(websocket.TextMessage, []byte(err.Error()))
-			wsConn.WriteMessage(websocket.TextMessage, []byte("\r\n\x1b[0m"))
-		} else {
-			login = 0
-		}
-
+	// One attempt. The same credentials cannot start working by trying again, and a retry loop here (as in
+	// v0.4.22 and before) hammered sshd with no pause and no exit when the browser had gone.
+	if userName == "" || password == "" || port == "" {
+		wsSshFail(wsConn, "username or password or port is empty")
+		return nil
 	}
-	if client != nil {
-		defer client.Close()
+	client, err := sshHelper.NewSshClient(userName, password, port)
+	if err != nil {
+		wsSshFail(wsConn, err.Error())
+		return nil
 	}
+	defer client.Close()
 
-	ssConn, _ := sshHelper.NewSshConn(cols, rows, client)
+	ssConn, err := sshHelper.NewSshConn(cols, rows, client)
+	if err != nil {
+		wsSshFail(wsConn, err.Error())
+		return nil
+	}
 	defer ssConn.Close()
 
 	go ssConn.ReceiveWsMsg(wsConn, logBuff, quitChan)

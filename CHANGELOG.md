@@ -22,6 +22,11 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
   unsafe targets, and reports the error (details: [release/NOTES.md](release/NOTES.md#file-move-and-copy-data-loss-unreleased)).
 - Files app: after a paste that copied nothing (Skip on an existing name, or a failed one) every later paste was silently ignored
   until casaos restarted, because the progress loop overwrote the operation's "finished" state.
+- The request log no longer contains secrets. The access log line used Echo's `${uri}`, so every WebSocket request wrote its
+  `?token=` (login token) and the web terminal wrote the SSH `password` into the journal. It now logs the path only, and
+  redacts anything secret-looking that is left (details: [release/NOTES.md](release/NOTES.md#request-log-secrets-and-the-web-terminal-retry-loop-unreleased)).
+- Web terminal: a failed SSH login was retried in a tight loop that never ended (not even when the browser went away), using a full CPU
+  core and flooding the WebSocket. It now tries once, shows the error in the terminal and closes the socket.
 
 ## [0.4.22] - 2026-12-22
 
