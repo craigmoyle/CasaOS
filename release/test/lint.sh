@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # shellcheck source=release/test/lib.sh
 source release/test/lib.sh
-files=(update.sh release/test/lib.sh release/test/unit.sh release/test/lint.sh release/test/vm-checks.sh release/test/e2e-orbstack.sh)
+files=(update.sh backup.sh release/test/lib.sh release/test/unit.sh release/test/backup.sh release/test/lint.sh release/test/vm-checks.sh release/test/e2e-orbstack.sh)
 for f in "${files[@]}"; do ok "bash -n $f" bash -n "$f"; done
 if command -v shellcheck >/dev/null; then
     sc() { shellcheck -x "$@"; }

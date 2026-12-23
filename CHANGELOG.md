@@ -11,6 +11,13 @@ Upstream base versions (what the maintainer was running, and what everything her
 v0.4.9-alpha4 (reports 0.4.8), MessageBus v0.4.4-3-alpha2 (0.4.4), UserService v0.4.8, LocalStorage v0.4.4,
 AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore v0.4.5.
 
+## [Unreleased]
+
+### Added
+
+- `backup.sh`: nightly backup of `/etc/casaos`, `/var/lib/casaos` and `/DATA/AppData` to a folder on a NAS, and restore
+  ([release/BACKUP.md](release/BACKUP.md)). A separate script: not part of the release set, and `update.sh` is unchanged.
+
 ## [0.4.25] - 2026-12-23
 
 ### If you have saved an app's Settings before

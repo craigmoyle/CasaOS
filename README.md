@@ -121,6 +121,20 @@ sudo bash update.sh --rollback 20250101T120000Z   # a specific one
 Rollback also reverts everything changed since that backup (new users, settings, apps installed through CasaOS).
 Docker containers and `/DATA` are not touched.
 
+## Backups
+
+[`backup.sh`](backup.sh) saves the CasaOS settings and `/DATA/AppData` to a folder on a NAS every night, and restores them.
+It stops one app at a time while copying it to local disk. It does not save media or named Docker volumes.
+
+```bash
+curl -fsSLo backup.sh https://raw.githubusercontent.com/craigmoyle/MyCasa/main/backup.sh
+sudo bash backup.sh install /mnt/nas/backup     # a folder on a mounted NFS/SMB share
+sudo mycasa-backup plan                         # what is and is not saved
+sudo systemctl start mycasa-backup              # first run
+```
+
+Restore, failure notices and security limits: [release/BACKUP.md](release/BACKUP.md).
+
 ## Build
 
 `release/build.sh` builds `dist/linux-amd64-casaos-<version>.tar.gz` and its `.sha256`. See the header of the script for the
@@ -133,6 +147,7 @@ end-to-end test is `release/test/e2e-orbstack.sh`.
 ## Docs
 
 - [release/UPDATING.md](release/UPDATING.md): update, check, rollback, what is preserved, app store source, config keys
+- [release/BACKUP.md](release/BACKUP.md): nightly backup to a NAS, and restore
 - [release/NOTES.md](release/NOTES.md): known issues and design notes for the core (crash fixes)
 - [CHANGELOG.md](CHANGELOG.md): releases of this fork; upstream's older changelog is kept at the bottom
 - [DEVELOPING.md](DEVELOPING.md): development setup (inherited from upstream, not re-checked)
