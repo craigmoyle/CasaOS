@@ -40,8 +40,33 @@ stop) shift 3; for id in "$@"; do setrun "$id" false; if [[ -e $D/pending ]]; th
 start)
     [[ -e $D/failstart ]] && grep -qx "$2" "$D/failstart" && exit 1
     setrun "$2" true ;;
-compose) exit 0 ;;
+compose)
+    if [[ " $* " == *" config "* ]]; then
+        [[ -e $D/config.json ]] || exit 1
+        cat "$D/config.json"
+        exit 0
+    fi
+    f="" prev=""
+    for a in "$@"; do [[ $prev == -f ]] && f=$a; prev=$a; done
+    [[ -e $D/mounted && $(cut -f2 "$D/mounted") == "$f" ]] && f=$(cut -f1 "$D/mounted")
+    cp "$f" "$D/used.yml"
+    echo "env AppID=${AppID:-} TZ=${TZ:-}" >>"$D/log"
+    ! grep -q /nonexistent/vcsm "$D/used.yml" ;; # like the daemon: a device that is not there stops the start
 esac
+EOF
+# a private mount namespace needs root: the stubs only remember what would be mounted over what, for that one command
+cat >"$T/stub/unshare" <<'EOF'
+#!/usr/bin/env bash
+echo "unshare $1" >>"$D/log"
+shift
+"$@"
+rc=$?
+rm -f "$D/mounted"
+exit "$rc"
+EOF
+cat >"$T/stub/mount" <<'EOF'
+#!/usr/bin/env bash
+[[ $1 == --bind ]] && printf '%s\t%s\n' "$2" "$3" >"$D/mounted"
 EOF
 cat >"$T/stub/systemctl" <<'EOF'
 #!/usr/bin/env bash
@@ -343,6 +368,49 @@ sed -i '/ alpha$/d' "$D/containers"
 next_second
 run_bk restore "$ID" --yes
 ok "full restore recreates apps without containers" grep -q '^docker compose -p alpha .* up -d' "$D/log"
+
+# bare metal, a compose file plain `docker compose up` cannot start as CasaOS would: a device this box lacks, global env
+new_box prepare
+F=$R/var/lib/casaos/apps/alpha/docker-compose.yml
+printf 'TOKEN=a$b=c\nSET=global\nnot-a-pair\n' >"$R/etc/casaos/env"
+cat >"$D/config.json" <<EOF
+{"name": "alpha", "x-casaos": {"main": "web"}, "services": {"web": {
+  "image": "busybox", "command": ["echo", "\$\$HOME"],
+  "environment": {"SET": "mine", "EMPTY": null},
+  "devices": [{"source": "/nonexistent/vcsm", "target": "/dev/vcsm", "permissions": "rwm"},
+              {"source": "/dev/null", "target": "/dev/here", "permissions": "rw"}]}}}
+EOF
+run_bk run
+ID=$(last_run)
+: >"$D/containers"
+run_bk restore "$ID" --yes
+eq "prepare: restore exits 0" "$RC" 0
+[[ $RC == 0 ]] || echo "$OUT"
+no "prepare: the app is created" grep -q 'could not create' <<<"$OUT"
+used() { python3 -c 'import json,sys;s=json.load(open(sys.argv[1]))["services"]["web"];print(eval(sys.argv[2]))' "$D/used.yml" "$1" 2>&1; }
+eq "prepare: the missing device is left out, the present one kept" "$(used '[d["source"] for d in s["devices"]]')" "['/dev/null']"
+has "prepare: says which device was left out" "$OUT" /nonexistent/vcsm
+eq "prepare: global env added (dollar escaped), the app's own value kept" "$(used 's["environment"]["TOKEN"]+" "+s["environment"]["SET"]')" 'a$$b=c mine'
+eq "prepare: escaped dollars stay escaped" "$(used 's["command"][1]')" '$$HOME'
+ok "prepare: compose gets CasaOS's variables" grep -q '^env AppID=alpha TZ=' "$D/log"
+ok "prepare: in a private mount namespace" grep -q '^unshare -m' "$D/log"
+ok "prepare: containers are labelled with the stored file's path" grep -q "^docker compose -p alpha .*-f $F up -d" "$D/log"
+eq "prepare: the stored compose file is not modified" "$(cat "$F")" "name: alpha"
+
+# nothing to change: plain compose on the stored file
+printf '{"name": "alpha", "services": {"web": {"image": "busybox"}}}' >"$D/config.json"
+: >"$D/log"
+next_second
+run_bk restore "$ID" --yes
+no "prepare: nothing to change, nothing mounted" grep -q '^unshare' "$D/log"
+eq "prepare: nothing to change, the stored file is used" "$(cat "$D/used.yml")" "name: alpha"
+
+# compose cannot render it: still try the stored file
+rm "$D/config.json"
+: >"$D/log"
+next_second
+run_bk restore "$ID" --yes
+ok "prepare: no rendered model falls back to plain up" grep -q "^docker compose -p alpha .*-f $F up -d" "$D/log"
 
 # tampering
 new_box tamper

@@ -15,7 +15,14 @@ sudo systemctl start mycasa-backup                     # first backup now
 journalctl -u mycasa-backup -f                         # watch it (in another terminal)
 ```
 
-`install` needs `docker`, `zstd`, `python3`, `flock` and `curl`. Run it again after downloading a newer `backup.sh`.
+`install` needs `docker`, `zstd`, `python3`, `flock` and `curl`.
+
+The installed copy does not update itself. To refresh it (keeps the folder and the `--notify` URL):
+
+```bash
+curl -fsSLo backup.sh https://raw.githubusercontent.com/craigmoyle/MyCasa/main/backup.sh &&
+  sudo bash backup.sh install "$(sudo sed -n 's/^DEST=//p' /etc/mycasa-backup.conf)"
+```
 
 ## Check that it works
 
@@ -99,7 +106,9 @@ users, settings and installed apps to the backup; the web UI files and the insta
 4. `sudo mycasa-backup restore <ID>` with the last good ID from **before** the loss. It asks you to type `trust`, because the new
    box has no checksum record (see below).
 5. A full restore runs `docker compose up -d` for each installed app that has no containers. Images are downloaded again, so
-   you may get newer versions.
+   you may get newer versions. As CasaOS does, it leaves out devices this box does not have (it says which) and adds the
+   global environment variables (`/etc/casaos/env`). The stored compose file is not changed. A missing device is left out
+   even if you meant it to be there, such as an unplugged USB stick.
 6. Log in with your old account and check the apps.
 
 ## Security: what this protects and what it does not
