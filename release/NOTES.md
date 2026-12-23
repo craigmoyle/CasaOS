@@ -3,6 +3,12 @@
 Known issues and design notes for the core service (`casaos`). The fixes in v0.4.19 are described in detail below.
 Release history is in [CHANGELOG.md](../CHANGELOG.md); how to update is in [UPDATING.md](UPDATING.md).
 
+## Unreleased
+
+- The dashboard's feedback panel now opens issues here: `.github/ISSUE_TEMPLATE/feedback.yml` receives the description and
+  system information. The IceWhale alpha-test form (with its Discord link) and the Zimaboard note are removed.
+- The system information in that report says "MyCasa Version".
+
 ## Known issues
 
 - Google Drive, OneDrive and Dropbox storage: upstream baked IceWhale's OAuth credentials into the binary from CI secrets.

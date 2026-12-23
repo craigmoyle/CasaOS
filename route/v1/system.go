@@ -171,7 +171,7 @@ func GetSystemConfigDebug(ctx echo.Context) error {
 	version, _ := service.MyService.Casa().GetCasaosVersion()
 	var bugContent string = fmt.Sprintf(`
 	 - OS: %s
-	 - CasaOS Version: %s
+	 - MyCasa Version: %s
 	 - Disk Total: %v 
 	 - Disk Used: %v 
 	 - System Info: %s

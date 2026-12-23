@@ -1,0 +1,17 @@
+# The dashboard's feedback panel opens this form and fills it in by id (MyCasa-UI, FeedbackPanel.vue).
+name: Feedback
+description: Feedback or a problem report, as sent from the MyCasa dashboard.
+title: "[Feedback] "
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, or what would you like? The more detail, the easier it is to act on.
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: System information
+      description: Filled in by the dashboard. Check it and remove anything you do not want to publish.

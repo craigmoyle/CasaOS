@@ -60,5 +60,3 @@ sudo journalctl -xef -u casaos.service
 **Additional context**
 
 > Add any other context about the problem here.
-> 
-> If you are a Zimaboard user, make it explicit with when you got your Zimaboard.
