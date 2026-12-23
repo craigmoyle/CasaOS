@@ -13,6 +13,20 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+## [0.4.27] - 2026-12-23
+
+### An app that crashes after an update is now reported
+
+- After an update or a settings save, CasaOS watches the app for about a minute. If it keeps crashing or exits with an
+  error, you get a red message with the reason, not a success message.
+- The new version is left in place, because it may already have changed your data.
+- Success messages now take about a minute to appear.
+- **Backups:** restoring onto a rebuilt box now starts apps that list devices the box does not have. The installed backup
+  script does not update itself; see [release/BACKUP.md](release/BACKUP.md) for the one command that refreshes it.
+
+Release set: core v0.4.27, AppManagement v1.3.9. Unchanged: Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.19,
+LocalStorage v0.4.20, CLI v0.4.19, UI v0.4.31, AppStore v0.4.5.
+
 ## [0.4.26] - 2026-12-23
 
 ### A failed update no longer takes an app down

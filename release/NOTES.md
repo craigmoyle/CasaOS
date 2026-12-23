@@ -3,6 +3,13 @@
 Known issues and design notes for the core service (`casaos`). The fixes in v0.4.19 are described in detail below.
 Release history is in [CHANGELOG.md](../CHANGELOG.md); how to update is in [UPDATING.md](UPDATING.md).
 
+## v0.4.27
+
+- Release set only (the core has no code change besides its version): AppManagement v1.3.9, which reports an app that
+  starts and then crashes after an update or settings save. Details in MyCasa-AppManagement's `release/NOTES.md`.
+- `backup.sh` (not in the release set, already on `main`) now creates restored apps as CasaOS does: missing devices left
+  out, global env added. Installed copies are refreshed by hand, see [BACKUP.md](BACKUP.md).
+
 ## v0.4.26
 
 - Release set only (the core has no code change besides its version): AppManagement v1.3.8, which fixes a "Check then
