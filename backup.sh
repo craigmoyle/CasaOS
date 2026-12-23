@@ -590,6 +590,70 @@ extract() { # archive staging-dir
         zstd -dcq -- "$1" | tar -C "$2" --numeric-owner --xattrs --xattrs-include='*' --acls -xpf -
 }
 
+# What CasaOS does to an app before it creates containers, and plain `docker compose up` does not: leave out devices
+# this box lacks, add the global env (/etc/casaos/env) to the apps it manages. (Missing bind folders: compose makes them.)
+# Reads `docker compose config --format json`; prints the changed model, or nothing when nothing needs changing.
+PREPARE_APP=$(
+    cat <<'EOF'
+import json, os, sys
+
+model = json.load(sys.stdin)
+shared = {}
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        for line in f:
+            key, eq, value = line.rstrip("\r\n").partition("=")
+            if eq and key:
+                shared[key] = value.replace("$", "$$")
+except FileNotFoundError:
+    pass
+if "x-casaos" not in model:
+    shared = {}
+
+def host(path):  # the model writes a literal $ as $$
+    return path.replace("$$", "$")
+
+changed = False
+for service in model.get("services", {}).values():
+    kept = []
+    for device in service.get("devices") or []:
+        source = host(device["source"] if isinstance(device, dict) else device.split(":")[0])
+        if os.path.exists(source):
+            kept.append(device)
+        else:
+            print(f"  device {source} is not on this box: left out", file=sys.stderr)
+            changed = True
+    if service.get("devices"):
+        service["devices"] = kept
+    for key, value in shared.items():
+        environment = service.get("environment") or {}
+        if environment.get(key) is None:
+            environment[key] = value
+            service["environment"] = environment
+            changed = True
+
+if changed:
+    json.dump(model, sys.stdout, ensure_ascii=False)
+EOF
+)
+readonly PREPARE_APP
+
+app_up() ( # name compose-file timezone: create and start the app's containers the way CasaOS would
+    name=$1 f=$2
+    export AppID=$name PUID=1000 PGID=1000 TZ=$3 DefaultUserName=admin DefaultPassword=casaos
+    compose=(timeout 1800 docker compose -p "$name" --project-directory "$(dirname "$f")" -f "$f")
+    prepared=$WORK/$name.compose.json
+    "${compose[@]}" config --format json | python3 -c "$PREPARE_APP" "$R/etc/casaos/env" >"$prepared" ||
+        say "  could not prepare $name; trying its compose file as it is"
+    if [[ -s $prepared ]]; then
+        # CasaOS finds an app by the compose path in its containers' labels, and the stored file stays as written:
+        # the prepared copy is mounted over that path in a private mount namespace, for this one command.
+        unshare -m sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' sh "$prepared" "$f" "${compose[@]}" up -d
+    else
+        "${compose[@]}" up -d
+    fi
+)
+
 recreate_apps() { # apps restored without containers (rebuilt box): start them the way CasaOS loads their files
     local f name tz
     tz=$(cat "$R/etc/timezone" 2>/dev/null || echo UTC)
@@ -598,9 +662,7 @@ recreate_apps() { # apps restored without containers (rebuilt box): start them t
         name=$(basename "$(dirname "$f")")
         [[ -z $(timeout 60 docker ps -aq --filter "label=com.docker.compose.project=$name") ]] || continue
         say "- creating the containers of $name (may download images)"
-        AppID=$name PUID=1000 PGID=1000 TZ=$tz DefaultUserName=admin DefaultPassword=casaos \
-            timeout 1800 docker compose -p "$name" --project-directory "$(dirname "$f")" -f "$f" up -d ||
-            say "  could not create $name; install/start it from the dashboard"
+        app_up "$name" "$f" "$tz" || say "  could not create $name; install/start it from the dashboard"
     done
 }
 
