@@ -13,6 +13,20 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+## [0.4.26] - 2026-12-23
+
+### A failed update no longer takes an app down
+
+"Check then update" could remove a running app and leave the new one unable to start. This happened to store apps that list
+devices your machine does not have, such as Jellyfin.
+
+- Updates now skip missing devices, like install and Settings do.
+- If an updated app does not start, the previous version is put back and you are told.
+- **If an app is already stuck after an update:** open its Settings and press Save.
+
+Release set: core v0.4.26, AppManagement v1.3.8. Unchanged: Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.19,
+LocalStorage v0.4.20, CLI v0.4.19, UI v0.4.31, AppStore v0.4.5.
+
 ### Added
 
 - `backup.sh`: nightly backup of `/etc/casaos`, `/var/lib/casaos` and `/DATA/AppData` to a folder on a NAS, and restore
