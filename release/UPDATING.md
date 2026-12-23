@@ -145,6 +145,11 @@ after start, minimum 1h), no webhook. To change them add the keys under `[app]` 
 the comments), e.g. `UpdateCheckEnabled = false` to switch the check off, then `sudo systemctl restart casaos-app-management`.
 The check only talks to the image registries your apps already use (anonymous HEAD/tag-list requests).
 
+## Backups of your data
+
+`update.sh` only backs up what it changes (CasaOS itself), on the same disk. For a nightly backup of your app data to a NAS,
+see [BACKUP.md](BACKUP.md).
+
 ## Notes and limits
 
 - No network access except to the release URLs above (the shipped migration scripts normally call ipconfig.io and may download
