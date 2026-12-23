@@ -89,7 +89,7 @@ v_updated() { # label "key ver;key ver;..."
         eqv "$l: $k version" "$(get_version "$k" | sed 's/^v//')" "$v"
         [[ $k == ui ]] && chk "$l: UI app bundle reports version v$v" grep -qF "\"npm_package_version\":\"v$v\"" /var/lib/casaos/www/$NEW_BUNDLE
     done
-    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.24
+    eqv "$l: API /v1/sys/version/current" "$(curl -s 127.0.0.1/v1/sys/version/current)" 0.4.25
     eqv "$l: container StartedAt unchanged (uptime not reset)" "$(docker inspect -f '{{.State.StartedAt}}' updatetest-app)" "$(cut -d' ' -f2 $SNAP/pre-update/container)"
     common_data_checks "$l"
     chk "$l: new UI bundle is served" sh -c "curl -s 127.0.0.1/ | grep -q $NEW_BUNDLE"
@@ -101,6 +101,8 @@ v_updated() { # label "key ver;key ver;..."
     eqv "$l: /etc/casaos *.conf (except app-management.conf) and gateway.ini unchanged" "$(grep -Fxvc -f $SNAP/pre/etc /tmp/cur.etc || true)" 0
     v_features "$l"
     v_fixes "$l"
+    v_tokens "$l"
+    v_values "$l"
     chk "$l: a complete backup exists" sh -c 'for d in /var/backups/casaos/2*; do [ "$(cat $d/PHASE)" = done ] && [ -s $d/files.tar.gz ] && exit 0; done; exit 1'
     chk "$l: log file written" test -s /var/log/casaos-update.log
     chk "$l: no interrupted-update marker" test ! -e /var/backups/casaos/.in-progress
@@ -158,12 +160,89 @@ v_fixes() {
     eqv "$l: GET /v1/disks with token via gateway -> 200" "$(curl -s -m 8 -o /dev/null -w '%{http_code}' 127.0.0.1/v1/disks -H "Authorization: $T")" 200
 }
 
+# v0.4.25 set: user-service and local-storage keep tokens out of the journal.
+v_tokens() {
+    local l=$1 T since u path
+    T=$(cat $STATE/tok-now)
+    since=$(date '+%Y-%m-%d %H:%M:%S')
+    curl -s -m 8 -o /dev/null "http://127.0.0.1/v1/users/current?token=$T"
+    curl -s -m 8 -o /dev/null "http://127.0.0.1/v2/local_storage/mount?token=$T"
+    sleep 2
+    for u in user-service:/v1/users/current local-storage:/v2/local_storage/mount; do
+        path=${u#*:} u=casaos-${u%%:*}
+        chk "$l: $u journal logged the tokened request" sh -c "journalctl -u $u --since '$since' --no-pager | grep -q '$path'"
+        eqv "$l: no 'token=' in journalctl -u $u" "$(journalctl -u "$u" --since "$since" --no-pager | grep -c 'token=')" 0
+    done
+}
+
+# v0.4.25 set: env values with $ = and quotes survive install and Settings saves (GET yaml, PUT it back, as the UI does).
+v_values() {
+    T=$(cat $STATE/tok-now) python3 - "$1" <<'PY'
+import json, os, re, subprocess, sys, time, urllib.request
+label, T, app = sys.argv[1], os.environ["T"], "roundtrip-app"
+want = {"V_DOLLAR": "pa$word$$2$", "V_EQUALS": "abc=def==", "V_QUOTES": 'say "hi" it\'s', "V_HEX": "0123456789012345678901234567"}
+def api(method, path, body=None, yaml=True):
+    h = {"Authorization": T}
+    if yaml:
+        h["Accept"] = h["Content-Type"] = "application/yaml"
+    req = urllib.request.Request("http://127.0.0.1/v2/app_management/compose" + path, data=body and body.encode(), headers=h, method=method)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read().decode()
+def env():
+    out = subprocess.run(["docker", "inspect", "-f", "{{json .Config.Env}}", app], capture_output=True, text=True).stdout
+    e = dict(x.split("=", 1) for x in json.loads(out.strip() or "[]"))
+    return {k: e[k] for k in e if k in want or k == "TOUCH"}
+def check(name, expect):
+    for _ in range(60):
+        if env() == expect:
+            break
+        time.sleep(1)
+    got = env()
+    print("PASS %s: %s" % (label, name) if got == expect else "FAIL %s: %s :: got %r" % (label, name, got))
+# a compose file writes a literal $ as $$ (the UI install form does the same)
+environment = "".join("      %s: %s\n" % (k, json.dumps(v.replace("$", "$$"))) for k, v in want.items())
+doc = """name: %s
+services:
+  app:
+    image: busybox:latest
+    command: ["sleep","infinity"]
+    container_name: %s
+    environment:
+%sx-casaos:
+  main: app
+  title:
+    en_us: roundtrip
+""" % (app, app, environment)
+try:
+    api("POST", "", doc)
+    check("install keeps env values with $ = and quotes", want)
+    api("PUT", "/" + app, api("GET", "/" + app))
+    time.sleep(8)
+    check("GET + save keeps the env values", want)
+    saved = api("GET", "/" + app)
+    touched, n = re.subn(r"(?m)^(\s*)environment:\n(\s+)", lambda m: '%senvironment:\n%sTOUCH: "1"\n%s' % (m[1], m[2], m[2]), saved)
+    api("PUT", "/" + app, touched)
+    check("second save (one value added, container recreated) keeps the env values", dict(want, TOUCH="1") if n == 1 else None)
+except Exception as e:
+    print("FAIL %s: env round trip through the compose API :: %r" % (label, e))
+finally:
+    try:
+        api("DELETE", "/" + app, yaml=False)
+    except Exception as e:
+        print("INFO cleanup:", e)
+    for _ in range(30):
+        if subprocess.run(["docker", "inspect", app], capture_output=True).returncode:
+            break
+        time.sleep(1)
+PY
+}
+
 v_reboot() {
     local l=$1 u T
     for u in "${SERVICES[@]}"; do chk "$l: $u active" systemctl is-active --quiet "$u"; done
     eqv "$l: container id" "$(docker inspect -f '{{.Id}}' updatetest-app)" "$(cut -d' ' -f1 $SNAP/pre/container)"
     chk "$l: container running (Docker restart policy unless-stopped)" running
-    eqv "$l: casaos -v" "$(casaos -v)" v0.4.24
+    eqv "$l: casaos -v" "$(casaos -v)" v0.4.25
     eqv "$l: units started in dependency order" "$(journalctl -b -o short-monotonic -u casaos-gateway -u casaos-message-bus -u casaos-user-service -u casaos-local-storage -u casaos-app-management --no-pager | grep -E 'systemd\[1\]: Started' | sed -E 's/.*Started (casaos-[a-z-]+)\.service.*/\1/' | paste -sd' ' -)" 'casaos-gateway casaos-message-bus casaos-user-service casaos-local-storage casaos-app-management'
     T=$(login | tokof)
     chk "$l: login works" test -n "$T"

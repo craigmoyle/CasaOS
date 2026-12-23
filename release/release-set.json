@@ -22,29 +22,29 @@
     {
       "key": "user-service",
       "repo": "MyCasa-UserService",
-      "tag": "v0.4.18",
-      "asset": "linux-amd64-casaos-user-service-v0.4.18.tar.gz",
+      "tag": "v0.4.19",
+      "asset": "linux-amd64-casaos-user-service-v0.4.19.tar.gz",
       "service": "casaos-user-service.service"
     },
     {
       "key": "local-storage",
       "repo": "MyCasa-LocalStorage",
-      "tag": "v0.4.19",
-      "asset": "linux-amd64-casaos-local-storage-v0.4.19.tar.gz",
+      "tag": "v0.4.20",
+      "asset": "linux-amd64-casaos-local-storage-v0.4.20.tar.gz",
       "service": "casaos-local-storage.service"
     },
     {
       "key": "app-management",
       "repo": "MyCasa-AppManagement",
-      "tag": "v1.3.6",
-      "asset": "linux-amd64-casaos-app-management-v1.3.6.tar.gz",
+      "tag": "v1.3.7",
+      "asset": "linux-amd64-casaos-app-management-v1.3.7.tar.gz",
       "service": "casaos-app-management.service"
     },
     {
       "key": "casaos",
       "repo": "MyCasa",
-      "tag": "v0.4.24",
-      "asset": "linux-amd64-casaos-v0.4.24.tar.gz",
+      "tag": "v0.4.25",
+      "asset": "linux-amd64-casaos-v0.4.25.tar.gz",
       "service": "casaos.service"
     },
     {
@@ -56,8 +56,8 @@
     {
       "key": "ui",
       "repo": "MyCasa-UI",
-      "tag": "v0.4.30",
-      "asset": "linux-all-casaos-v0.4.30.tar.gz"
+      "tag": "v0.4.31",
+      "asset": "linux-all-casaos-v0.4.31.tar.gz"
     },
     {
       "key": "appstore",

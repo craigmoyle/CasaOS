@@ -11,6 +11,36 @@ Upstream base versions (what the maintainer was running, and what everything her
 v0.4.9-alpha4 (reports 0.4.8), MessageBus v0.4.4-3-alpha2 (0.4.4), UserService v0.4.8, LocalStorage v0.4.4,
 AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore v0.4.5.
 
+## [0.4.25] - 2026-12-23
+
+### If you have saved an app's Settings before
+
+Older versions could **remove an app's ports, volumes and command** on Settings -> Save (when the form came up blank), or
+**double `$`** in its values. Nothing is repaired for you. This finds doubled `$` and broken devices (two `$` you meant
+to type also match):
+
+```bash
+sudo grep -nE '\$\$\$\$|:undefined' /var/lib/casaos/apps/*/docker-compose.yml
+```
+
+It cannot find removed settings. Open the apps you have edited and check ports, volumes and command. The version before the
+last save is in `docker-compose.yml.bak` next to the file.
+
+**After updating, reload any other open MyCasa tabs**: an old tab still has the old form.
+
+### What you will notice
+
+- Settings -> Save, Custom Install and Import keep your values, including `$` and quotes.
+- When an image cannot be downloaded or an app does not start after a save or update, you are told and the previous setup
+  is put back.
+- In an imported file, a variable that is not one of CasaOS's (say `${FOO}`) is now kept as that text, not left empty.
+- MyCasa footer, icons and favicon. The Discord and Share buttons are gone; GitHub and feedback go to MyCasa.
+- The "please sign in again" notice closes when you sign in.
+- Login tokens are no longer written to the system logs by the user and storage services.
+
+Release set: core v0.4.25, UI v0.4.31, AppManagement v1.3.7, UserService v0.4.19, LocalStorage v0.4.20. Unchanged: Gateway
+v0.4.18, MessageBus v0.4.18, CLI v0.4.19, AppStore v0.4.5.
+
 ## [0.4.24] - 2026-12-22
 
 Release set: core v0.4.24, UI v0.4.30. Unchanged: Gateway v0.4.18, MessageBus v0.4.18, UserService v0.4.18,

@@ -368,8 +368,8 @@ PY
 
     # (b) a service that fails to start after the update
     section "inject (b): user-service binary that exits 1 -> automatic rollback"
-    printf '#!/bin/sh\ncase "$1" in -v) echo v0.4.18; exit 0;; esac\necho broken >&2\nexit 1\n' >"$WORKDIR/broken-bin"
-    tamper "$WORKDIR/bad-svc" linux-amd64-casaos-user-service-v0.4.18.tar.gz build/sysroot/usr/bin/casaos-user-service "$WORKDIR/broken-bin"
+    printf '#!/bin/sh\ncase "$1" in -v) echo v0.4.19; exit 0;; esac\necho broken >&2\nexit 1\n' >"$WORKDIR/broken-bin"
+    tamper "$WORKDIR/bad-svc" linux-amd64-casaos-user-service-v0.4.19.tar.gz build/sysroot/usr/bin/casaos-user-service "$WORKDIR/broken-bin"
     push_assets "$WORKDIR/bad-svc" bad-svc
     rc=$(run_update "CASAOS_LOCAL_ASSETS=/home/craig/bad-svc")
     sed 's/^/  | /' "$WORKDIR/last.out" | tail -30
@@ -382,7 +382,7 @@ PY
     # (b2) setup script fails after the files were copied
     section "inject (b2): a setup script fails after files were copied -> automatic rollback (incl. removal of new files)"
     printf '#!/bin/bash\necho "simulated setup failure"\nexit 1\n' >"$WORKDIR/bad-setup.sh"
-    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.24.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
+    tamper "$WORKDIR/bad-setup" linux-amd64-casaos-v0.4.25.tar.gz build/scripts/setup/script.d/03-setup-casaos.sh "$WORKDIR/bad-setup.sh"
     push_assets "$WORKDIR/bad-setup" bad-setup
     rc=$(run_update "CASAOS_LOCAL_ASSETS=/home/craig/bad-setup")
     sed 's/^/  | /' "$WORKDIR/last.out" | tail -14
