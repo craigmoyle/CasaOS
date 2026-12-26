@@ -13,6 +13,17 @@ AppManagement v0.4.10-alpha2 (0.4.5), CLI v0.4.4-3-alpha1, UI v0.4.25, AppStore 
 
 ## [Unreleased]
 
+## [0.4.28] - 2026-12-26
+
+### The "Installing" card goes away after an update
+
+- After "Check then update", the "Installing" card stayed on the dashboard although the app had updated. It now closes
+  when the update finishes or fails. Cards already on screen go away when you reload the page.
+- While a new version is being watched (about a minute), the card stays and keeps its last percentage.
+
+Release set: core v0.4.28, AppManagement v1.3.10, UI v0.4.32. Unchanged: Gateway v0.4.18, MessageBus v0.4.18, UserService
+v0.4.19, LocalStorage v0.4.20, CLI v0.4.19, AppStore v0.4.5.
+
 ## [0.4.27] - 2026-12-23
 
 ### An app that crashes after an update is now reported

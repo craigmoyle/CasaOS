@@ -2,7 +2,7 @@ package common
 
 const (
 	SERVICENAME = "casaos"
-	VERSION     = "0.4.27"
+	VERSION     = "0.4.28"
 	BODY        = " "
 	RANW_NAME   = "IceWhale-RemoteAccess"
 )
