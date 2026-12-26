@@ -45,9 +45,9 @@ for c in "${COMPONENTS[@]}"; do
     has "asset of $k contains its tag" "$asset" "-$tag.tar.gz"
     if [[ $asset == linux-amd64-* || $asset == linux-all-* ]]; then pass "asset of $k arch prefix"; else fail "asset of $k arch prefix" "$asset"; fi
 done
-eq "comp_target casaos" "$(comp_target casaos)" v0.4.27
-eq "comp_target app-management" "$(comp_target app-management)" v1.3.9
-eq "comp_target ui" "$(comp_target ui)" v0.4.31
+eq "comp_target casaos" "$(comp_target casaos)" v0.4.28
+eq "comp_target app-management" "$(comp_target app-management)" v1.3.10
+eq "comp_target ui" "$(comp_target ui)" v0.4.32
 
 eq "comp_target user-service" "$(comp_target user-service)" v0.4.19
 eq "comp_target local-storage" "$(comp_target local-storage)" v0.4.20
